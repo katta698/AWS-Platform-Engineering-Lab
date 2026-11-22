@@ -64,7 +64,7 @@ the call itself would have committed $36,000. It sits in the same statement as
 AWS: *"SCPs don't affect users or roles in the management account"*, and
 *"You can't use SCPs to restrict ... any action performed by the management
 account"*. Demonstrated: the same `m5.24xlarge` request denied in the sandbox
-returns *"Request would have succeeded"* from account 684346483786. **Until
+returns *"Request would have succeeded"* from the management account. **Until
 lab work moves to a member account, this policy protects nothing you are
 actually using.** That move is the single highest-value change here.
 
@@ -101,3 +101,40 @@ a factor of 9,520.
     python scripts/price.py --self-test
     python scripts/price.py AmazonRDS instanceType=db.t4g.micro \
         databaseEngine=PostgreSQL deploymentOption=Single-AZ regionCode=us-east-1
+
+## Deploying in the sandbox from week 29
+
+Lab work moves to the `ent-wkld-dev-sandbox` account (Workloads-OU
+> Dev), which the guardrail above does cover. Prepared 2026-11-22:
+
+| Piece | State |
+|---|---|
+| OIDC provider `app.terraform.io` | Created, client id `aws.workload.identity` |
+| `hcp-terraform-role` | Created, same trust policy as the management account's, `AdministratorAccess` attached |
+| Budget `sandbox-monthly-cost` | $20/month, alerts at 50%, 100% and forecast 100% |
+| Default VPCs | Present in us-east-1 and us-west-2 |
+| Running resources | None |
+
+`AdministratorAccess` on that role is deliberate. The SCP caps it from above,
+which is the whole model: full rights inside the account, a ceiling the account
+cannot raise. The already-denied `OrganizationAccountAccessRole` is also
+`AdministratorAccess`.
+
+The sandbox is tighter than the management account by quota too: **16**
+standard on-demand vCPUs against 64, and 0 GPU vCPUs.
+
+### What changes in a week's build
+
+1. Set the HCP workspace variable `TFC_AWS_RUN_ROLE_ARN` to the sandbox role
+   rather than the management account's. `TFC_AWS_PROVIDER_AUTH` is unchanged.
+2. Read cost filtered by `LINKED_ACCOUNT` = the sandbox, not by service. The
+   payer's Cost Explorer sees both accounts, so the whole of the sandbox's
+   spend is the lab's spend — no deciding which service lines belonged to it.
+3. Expect denials to be real. A week needing something outside the allow-list
+   must change `scp-cost-guardrail.json` deliberately, which is the point.
+
+### Still true after the move
+
+The management account keeps running the blog pipeline, the search indexer and
+the GitHub Actions role, and remains outside any SCP. The guardrail protects
+the lab work, not everything.
