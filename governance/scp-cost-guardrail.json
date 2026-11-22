@@ -1,0 +1,113 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyLongTermSpendCommitments",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:PurchaseReservedInstancesOffering",
+        "ec2:PurchaseHostReservation",
+        "ec2:PurchaseCapacityBlock",
+        "rds:PurchaseReservedDBInstancesOffering",
+        "elasticache:PurchaseReservedCacheNodesOffering",
+        "redshift:PurchaseReservedNodeOffering",
+        "opensearch:PurchaseReservedInstanceOffering",
+        "dynamodb:PurchaseReservedCapacityOfferings",
+        "savingsplans:CreateSavingsPlan",
+        "shield:CreateSubscription",
+        "route53domains:RegisterDomain",
+        "route53domains:TransferDomain",
+        "route53domains:RenewDomain"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyHighFloorServicesNeverUsed",
+      "Effect": "Deny",
+      "Action": [
+        "braket:*",
+        "managedblockchain:*",
+        "outposts:*",
+        "groundstation:*",
+        "snowball:*",
+        "snow-device-management:*",
+        "directconnect:*",
+        "ec2:AllocateHosts"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyEc2AboveSmallAllowList",
+      "Effect": "Deny",
+      "Action": "ec2:RunInstances",
+      "Resource": "arn:aws:ec2:*:*:instance/*",
+      "Condition": {
+        "StringNotLike": {
+          "ec2:InstanceType": [
+            "t2.nano", "t2.micro", "t2.small", "t2.medium", "t2.large",
+            "t3.nano", "t3.micro", "t3.small", "t3.medium", "t3.large",
+            "t3a.nano", "t3a.micro", "t3a.small", "t3a.medium", "t3a.large",
+            "t4g.nano", "t4g.micro", "t4g.small", "t4g.medium", "t4g.large"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyDbClassAboveSmallAllowList",
+      "Effect": "Deny",
+      "Action": [
+        "rds:CreateDBInstance",
+        "rds:ModifyDBInstance",
+        "rds:CreateDBCluster",
+        "rds:ModifyDBCluster",
+        "rds:RestoreDBInstanceFromDBSnapshot",
+        "rds:RestoreDBInstanceToPointInTime",
+        "rds:CreateDBInstanceReadReplica"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotLike": {
+          "rds:DatabaseClass": [
+            "db.t2.micro", "db.t2.small",
+            "db.t3.micro", "db.t3.small", "db.t3.medium",
+            "db.t4g.micro", "db.t4g.small", "db.t4g.medium"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DenyDbStorageAbove100GB",
+      "Effect": "Deny",
+      "Action": [
+        "rds:CreateDBInstance",
+        "rds:ModifyDBInstance",
+        "rds:CreateDBInstanceReadReplica"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "NumericGreaterThan": {
+          "rds:StorageSize": "100"
+        }
+      }
+    },
+    {
+      "Sid": "DenyCacheNodeAboveSmallAllowList",
+      "Effect": "Deny",
+      "Action": [
+        "elasticache:CreateCacheCluster",
+        "elasticache:ModifyCacheCluster",
+        "elasticache:CreateReplicationGroup",
+        "elasticache:ModifyReplicationGroup"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotLike": {
+          "elasticache:CacheNodeType": [
+            "cache.t3.micro", "cache.t3.small", "cache.t3.medium",
+            "cache.t4g.micro", "cache.t4g.small", "cache.t4g.medium"
+          ]
+        }
+      }
+    }
+  ]
+}
