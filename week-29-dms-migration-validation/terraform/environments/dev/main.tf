@@ -380,13 +380,34 @@ resource "aws_dms_replication_task" "this" {
   migration_type = "full-load-and-cdc"
 
   table_mappings = jsonencode({
-    rules = [{
-      "rule-type"      = "selection"
-      "rule-id"        = "1"
-      "rule-name"      = "all-tables"
-      "object-locator" = { "schema-name" = "shop", "table-name" = "%" }
-      "rule-action"    = "include"
-    }]
+    rules = [
+      {
+        "rule-type"      = "selection"
+        "rule-id"        = "1"
+        "rule-name"      = "all-tables"
+        "object-locator" = { "schema-name" = "shop", "table-name" = "%" }
+        "rule-action"    = "include"
+      },
+      # The remedy. MySQL BIGINT UNSIGNED reaches 18446744073709551615;
+      # PostgreSQL bigint stops at 9223372036854775807, and the target rejects
+      # the value with "out of range for type bigint". DMS maps the type
+      # across without checking whether the range survives, the bulk load
+      # aborts, and the table lands with zero rows while the task still shows
+      # 100%. Widening the column on the way over is the documented fix.
+      {
+        "rule-type"   = "transformation"
+        "rule-id"     = "2"
+        "rule-name"   = "widen-big-unsigned"
+        "rule-target" = "column"
+        "object-locator" = {
+          "schema-name" = "shop"
+          "table-name"  = "orders"
+          "column-name" = "big_unsigned"
+        }
+        "rule-action" = "change-data-type"
+        "data-type"   = { "type" = "string", "length" = "20" }
+      },
+    ]
   })
 
   # EnableValidation is the whole point. Without it the task reports rows
@@ -400,6 +421,12 @@ resource "aws_dms_replication_task" "this" {
     }
     Logging = {
       EnableLogging = true
+    }
+    # Recreate the target table, so the widened column actually takes effect.
+    # A transformation that alters the target schema does nothing on a resumed
+    # task against an existing table.
+    FullLoadSettings = {
+      TargetTablePrepMode = "DROP_AND_CREATE"
     }
   })
 

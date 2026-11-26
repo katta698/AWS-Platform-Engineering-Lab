@@ -1,0 +1,22 @@
+{
+  "source_rows": 6020,
+  "target_rows": 6020,
+  "full_load_rows": 4020,
+  "validation_failed": 0,
+  "validation_failures": [],
+  "tables": [
+    {
+      "TableName": "orders",
+      "FullLoadRows": 4020,
+      "ValidationState": "Validated",
+      "ValidationFailedRecords": 0,
+      "ValidationSuspendedRecords": 0,
+      "Inserts": 2000,
+      "Updates": 0,
+      "Deletes": 0
+    }
+  ],
+  "measured_at": "2026-11-26T23:47:43.154551+00:00",
+  "cdc_insert_rows": 2000,
+  "validation_table": "awsdms_validation_failures_v1"
+}

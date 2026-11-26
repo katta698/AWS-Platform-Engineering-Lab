@@ -17,8 +17,8 @@ CloudTrail after the fact.
 | 02 | `02-hcp-variables.png` | Implementation | Workspace variables — the sandbox role ARN, masked, no stored keys | HCP | at the apply |
 | 03 | `03-endpoints-connected.png` | Implementation | Both DMS endpoints with a successful connection test | **AWS console** | after apply |
 | 04 | `04-task-running.png` | Validation | The task mid-migration: full load progressing, CDC started | **AWS console** | **while it runs** |
-| 05 | `05-task-says-complete.png` | Validation | Table statistics: load complete, 100%, and the validation column beside it | **AWS console** | after the load |
-| 06 | `06-validation-failures.png` | Validation | **The week.** `awsdms_validation_failures_v1` rows, with DETAILS naming the columns that differ | **Real terminal** | after validation |
+| 05 | `05-table-statistics-validated.png` | Validation | Table statistics: load complete, 100%, and the validation column beside it | **AWS console** | after the load |
+| 06 | `06-complete-but-empty.png` | Validation | **The week.** The same load with and without the type rule: 100% complete over an empty target, then 6,020 rows validated | **Real terminal** | after validation |
 | 07 | `07-destroyed.png` | Cleanup | Nothing left in the sandbox, queried against the API | **Real terminal** | after destroy |
 | 08 | `08-cost.png` | Security and Cost | Cost Explorer filtered to the sandbox account, DMS and RDS lines | AWS console | **after teardown + 2 days** |
 
@@ -26,6 +26,13 @@ Figure 06 carries the finding: a task that reports complete beside rows that do
 not match. If validation reports zero mismatches, that is the result and the
 post says so — the claim is "complete and correct are different questions",
 not "DMS corrupts data".
+
+That is what happened. Validation found zero mismatches once the type rule was
+in place, so slot 06 is the pair: the same load without the rule, which
+reported 100% complete over an empty target, and with it, which validated
+6,020 rows. The failing half is reproduced by
+`scripts/reproduce_mapping_failure.py` rather than quoted, because the first
+run's task was replaced and took its log stream with it.
 
 Figure 08 is filtered by `LINKED_ACCOUNT`, not by service. Everything in the
 sandbox is this lab.

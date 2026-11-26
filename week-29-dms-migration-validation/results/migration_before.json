@@ -1,0 +1,15 @@
+{
+  "full_load_progress_percent": 100,
+  "task_status": "running",
+  "target_rows": 0,
+  "tables": [
+    {
+      "TableName": "orders",
+      "TableState": "Table error",
+      "FullLoadRows": 0,
+      "ValidationState": "Pending validation",
+      "ValidationFailedRecords": 0
+    }
+  ],
+  "measured_at": "2026-11-26T23:40:47.840410+00:00"
+}

@@ -83,15 +83,19 @@ def read_failures():
         if not cur.fetchone()[0]:
             return {"validation_table": "absent", "failures": [], "count": 0}
 
-        cur.execute("SELECT table_name FROM information_schema.tables"
+        # Take the schema from the catalogue rather than assuming
+        # awsdms_control: the control-table schema is a task setting, and
+        # guessing it turns "no mismatches" into a crash.
+        cur.execute("SELECT table_schema, table_name"
+                    " FROM information_schema.tables"
                     " WHERE table_name LIKE 'awsdms_validation_failures%'"
                     " ORDER BY table_name DESC LIMIT 1")
-        tbl = cur.fetchone()[0]
+        schema, tbl = cur.fetchone()
         cur.execute('SELECT "TABLE_NAME","FAILURE_TYPE","KEY","DETAILS"'
-                    ' FROM awsdms_control.%s LIMIT 50' % tbl)
+                    ' FROM %s.%s LIMIT 50' % (schema, tbl))
         rows = [{"table": r[0], "type": r[1], "key": str(r[2]),
                  "details": str(r[3])[:400]} for r in cur.fetchall()]
-        cur.execute("SELECT count(*) FROM awsdms_control.%s" % tbl)
+        cur.execute("SELECT count(*) FROM %s.%s" % (schema, tbl))
         total = cur.fetchone()[0]
         return {"validation_table": tbl, "failures": rows, "count": total}
     finally:

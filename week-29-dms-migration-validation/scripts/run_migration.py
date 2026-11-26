@@ -27,6 +27,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 REGION = "us-east-1"
 LOAD_SETTLE_S = 60      # after full load, before reading validation
 VALIDATION_WAIT_S = 900  # validation runs after the load, and is not instant
+RESET_GRACE_S = 90       # a reload keeps the last run's counters this long
 
 
 def tf_output(name):
@@ -79,10 +80,16 @@ def main() -> int:
         return fail("task is %r, not ready to start. One run per deploy; "
                     "re-deploy before measuring again." % status)
 
-    print("\nstarting the migration")
+    # start-replication is "valid only for tasks running for the first time".
+    # A task that has already run needs reload-target to redo the full load,
+    # or resume-processing to carry on from where it stopped. Re-running a
+    # migration after fixing a mapping is the reload case.
+    first_run = status == "ready"
+    start_type = "start-replication" if first_run else "reload-target"
+    print("\nstarting the migration (%s)" % start_type)
     dms.start_replication_task(
         ReplicationTaskArn=task_arn,
-        StartReplicationTaskType="start-replication")
+        StartReplicationTaskType=start_type)
     started = time.time()
 
     # Write DURING the load. These rows are the cutover question: a full load
@@ -95,12 +102,22 @@ def main() -> int:
     print("\nwaiting for the full load to finish...")
     deadline = started + VALIDATION_WAIT_S
     last = None
+    # A reload leaves the PREVIOUS run's counters in place for a few seconds,
+    # FullLoadProgressPercent at 100 among them. Reading them that early
+    # reports the last run's result as this one's, so the completion check is
+    # not armed until the counters reset or RESET_GRACE_S has passed.
+    armed = False
     while time.time() < deadline:
         status, stats = task_state(dms, task_arn)
         if status != last:
             print("  task: %s" % status)
             last = status
-        if stats.get("FullLoadProgressPercent") == 100:
+        if not armed:
+            armed = (not table_stats(dms, task_arn)
+                     or time.time() - started > RESET_GRACE_S)
+            if armed:
+                print("  reading this run's progress")
+        elif stats.get("FullLoadProgressPercent") == 100:
             break
         if status in ("failed", "stopped"):
             return fail("task ended as %r before completing the load." % status)
@@ -185,6 +202,8 @@ def main() -> int:
         "source_rows": churned["rows_in_source"],
         "target_rows": failures.get("rows_in_target"),
         "full_load_rows": loaded,
+        "cdc_insert_rows": sum(t.get("Inserts", 0) for t in tables),
+        "validation_table": failures.get("validation_table"),
         "validation_failed": failed,
         "validation_failures": failures.get("failures", []),
         "tables": [{k: t.get(k) for k in
