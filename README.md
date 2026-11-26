@@ -56,7 +56,7 @@
 | Week 26 | [Tenant isolation on DynamoDB](week-26-dynamodb-tenant-isolation) | One pooled table, `dynamodb:LeadingKeys` isolation, and a DAX cluster in front — the same cross-tenant read refused directly and served through the cache | ✅ Complete |
 | Week 27 | [What a cache actually costs](week-27-elasticache-valkey) | ElastiCache Serverless for Valkey; 20,000 identical requests billed 20,803 to 2,000,960 ECPUs depending only on value size | ✅ Complete |
 | Week 28 | [A failover that has actually been run](week-28-rds-multi-region-failover) | Postgres primary in us-east-1, cross-region replica in us-west-2, and the failover runbook declared as an ARC Region switch plan — promotion timed against the clock | 🔨 In progress |
-| Week 29 | Database Migration Service | DMS, homogeneous + heterogeneous migrations, CDC, cutover | 📅 Planned |
+| Week 29 | [Complete is not correct](week-29-dms-migration-validation) | MySQL to PostgreSQL through DMS with data validation on — what the task reports moved, against what still matches | 🔨 In progress |
 | Week 30 | Redshift Data Warehouse | Redshift Serverless, data sharing, Spectrum, RA3 | 📅 Planned |
 | Week 31 | Lake Formation + Data Catalog | Lake Formation, Glue, fine-grained access, self-service data lake | 📅 Planned |
 | Week 32 | Kinesis Data Streaming Platform | Kinesis, Firehose, Lambda consumer, S3 sink | 📅 Planned |
