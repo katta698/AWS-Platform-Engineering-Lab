@@ -102,6 +102,24 @@ a factor of 9,520.
     python scripts/price.py AmazonRDS instanceType=db.t4g.micro \
         databaseEngine=PostgreSQL deploymentOption=Single-AZ regionCode=us-east-1
 
+## Where each week deploys
+
+**Every week deploys into the sandbox member account** (decided 2026-11-26).
+The management account cannot be covered by an SCP, so a lab running there has
+no ceiling at all.
+
+Use the management account only where the service genuinely requires the payer
+or organization management account, and say so in that week's briefing:
+
+| Needs the management account | Why |
+|---|---|
+| Week 44, FinOps dashboard | Cost and usage data is payer-level |
+| Week 46, SCPs at scale | The Organizations API only answers there |
+| Week 49, CloudFormation StackSets | Service-managed StackSets need the org management account or a delegated admin |
+
+The blog pipeline, the search indexer and the GitHub Actions deploy role stay
+in the management account and remain outside any SCP.
+
 ## Deploying in the sandbox from week 29
 
 Lab work moves to the `ent-wkld-dev-sandbox` account (Workloads-OU
