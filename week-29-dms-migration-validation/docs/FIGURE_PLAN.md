@@ -1,0 +1,40 @@
+# Week 29 figure plan
+
+Written before deploying. `scripts/check_figures_before_destroy.py` reads this
+file and refuses teardown while a declared slot is missing.
+
+Target is 4-7 figures in the published post. Slot 01 is the HCP run, every
+week, captured at the moment of the apply.
+
+When the week's point is that something RUNS, a figure must show it mid-run.
+Here that is slot 04: the task in the console while it is migrating, not only
+its outcome. Week 28 had no such figure and the evidence had to come from
+CloudTrail after the fact.
+
+| # | File | Section | What it shows | Source | When |
+|---|------|---------|---------------|--------|------|
+| 01 | `01-hcp-runs.png` | Implementation | The HCP run against the **sandbox** account, plan then apply | HCP | **at the moment of the apply** |
+| 02 | `02-hcp-variables.png` | Implementation | Workspace variables — the sandbox role ARN, masked, no stored keys | HCP | at the apply |
+| 03 | `03-endpoints-connected.png` | Implementation | Both DMS endpoints with a successful connection test | **AWS console** | after apply |
+| 04 | `04-task-running.png` | Validation | The task mid-migration: full load progressing, CDC started | **AWS console** | **while it runs** |
+| 05 | `05-task-says-complete.png` | Validation | Table statistics: load complete, 100%, and the validation column beside it | **AWS console** | after the load |
+| 06 | `06-validation-failures.png` | Validation | **The week.** `awsdms_validation_failures_v1` rows, with DETAILS naming the columns that differ | **Real terminal** | after validation |
+| 07 | `07-destroyed.png` | Cleanup | Nothing left in the sandbox, queried against the API | **Real terminal** | after destroy |
+| 08 | `08-cost.png` | Security and Cost | Cost Explorer filtered to the sandbox account, DMS and RDS lines | AWS console | **after teardown + 2 days** |
+
+Figure 06 carries the finding: a task that reports complete beside rows that do
+not match. If validation reports zero mismatches, that is the result and the
+post says so — the claim is "complete and correct are different questions",
+not "DMS corrupts data".
+
+Figure 08 is filtered by `LINKED_ACCOUNT`, not by service. Everything in the
+sandbox is this lab.
+
+## Console deep links
+
+    https://us-east-1.console.aws.amazon.com/dms/v2/home?region=us-east-1#endpointList
+    https://us-east-1.console.aws.amazon.com/dms/v2/home?region=us-east-1#taskList
+    https://us-east-1.console.aws.amazon.com/rds/home?region=us-east-1#databases:
+
+The console runs as the management account. Figures 03-05 need a session in the
+**sandbox**, so capture them through a role switch, not the default session.
