@@ -127,6 +127,24 @@ def main() -> int:
 
     if not tables:
         return fail("no table statistics at all. Nothing was migrated.")
+
+    # A table in error never leaves "Pending validation", because validation
+    # has nothing to compare. Say that, rather than blaming a slow validator:
+    # the two look identical in the counters and have opposite causes.
+    errored = [t for t in tables if t.get("TableState") == "Table error"]
+    if errored:
+        print("\nTABLE ERROR -- the load failed, so validation never ran:")
+        for t in errored:
+            print("  %s: %s rows loaded, state %r"
+                  % (t.get("TableName"), t.get("FullLoadRows"),
+                     t.get("TableState")))
+        print("\nThe task still reported full load progress 100%. Read the "
+              "TARGET database's own log for the reason -- DMS reports that "
+              "the load failed, the target reports why.")
+        failures = invoke({"action": "failures"})
+        print("  target holds %s rows" % failures.get("rows_in_target"))
+        return fail("%d table(s) in error. Nothing to validate."
+                    % len(errored))
     still_pending = [t for t in tables
                      if t.get("ValidationState", "").startswith("Pending")]
     if still_pending:

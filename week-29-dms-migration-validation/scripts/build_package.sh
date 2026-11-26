@@ -29,3 +29,14 @@ for need in ("handler.py", "pymysql", "pg8000"):
 print("    handler.py, pymysql and pg8000 present")
 INNER
 du -sh "$BUILD" | awk '{print "==> package: " $1}'
+
+# The RDS CA bundle, imported as a DMS certificate.
+#
+# MySQL endpoints do not accept ssl_mode = require -- AWS's own table marks it
+# "Not supported" for MySQL while PostgreSQL accepts it. The secure MySQL modes
+# are verify-ca and verify-full, and both need a CA certificate. Fetched at
+# build time rather than committed: it is AWS's file, and it rotates.
+CERT="$ROOT/terraform/environments/dev/rds-global-bundle.pem"
+curl -fsS -o "$CERT" https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem
+grep -q "BEGIN CERTIFICATE" "$CERT" || { echo "CA bundle did not download"; exit 1; }
+echo "==> RDS CA bundle: $(grep -c 'BEGIN CERTIFICATE' "$CERT") certificates"

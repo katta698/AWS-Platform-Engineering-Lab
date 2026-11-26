@@ -97,6 +97,10 @@ resource "aws_dms_replication_subnet_group" "this" {
   replication_subnet_group_id          = local.name
   replication_subnet_group_description = "Week 29 DMS replication"
   subnet_ids                           = data.aws_subnets.default.ids
+
+  # DMS reads dms-vpc-role while creating this, so the attachment has to be
+  # in place first. Terraform cannot infer that from the arguments.
+  depends_on = [aws_iam_role_policy_attachment.dms_vpc]
 }
 
 # ── Security groups ─────────────────────────────────────────────────────────
@@ -261,6 +265,58 @@ resource "aws_db_instance" "target" {
   skip_final_snapshot = true
 }
 
+# ── The two roles DMS looks up by name ──────────────────────────────────────
+#
+# "You must use these exact role names as shown: dms-vpc-role,
+# dms-cloudwatch-logs-role. AWS DMS looks for these roles by name."
+#
+# The console creates them silently the first time anyone opens DMS, which is
+# why an account that has ever used the console appears to need nothing. A
+# fresh account driven only by Terraform fails on CreateReplicationSubnetGroup
+# with "The IAM Role ... is not configured properly", which does not mention
+# that the role is missing entirely.
+#
+# aws:SourceAccount is AWS's own confused-deputy guard: DMS may assume these
+# only for resources in this account.
+
+data "aws_caller_identity" "current" {}
+
+locals {
+  dms_assume = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "dms.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringEquals = {
+          "aws:SourceAccount" = data.aws_caller_identity.current.account_id
+        }
+      }
+    }]
+  })
+}
+
+resource "aws_iam_role" "dms_vpc" {
+  name               = "dms-vpc-role"
+  assume_role_policy = local.dms_assume
+}
+
+resource "aws_iam_role_policy_attachment" "dms_vpc" {
+  role       = aws_iam_role.dms_vpc.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonDMSVPCManagementRole"
+}
+
+resource "aws_iam_role" "dms_logs" {
+  name               = "dms-cloudwatch-logs-role"
+  assume_role_policy = local.dms_assume
+}
+
+resource "aws_iam_role_policy_attachment" "dms_logs" {
+  role       = aws_iam_role.dms_logs.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonDMSCloudWatchLogsRole"
+}
+
 # ── DMS ─────────────────────────────────────────────────────────────────────
 
 resource "aws_dms_replication_instance" "this" {
@@ -276,17 +332,28 @@ resource "aws_dms_replication_instance" "this" {
   apply_immediately = true
 }
 
+# MySQL will not take ssl_mode = "require". AWS's own compatibility table
+# marks require "Not supported" for MySQL and "Supported" for PostgreSQL, so
+# the same setting that works on the target is rejected on the source. The
+# secure MySQL modes, verify-ca and verify-full, both need a CA certificate,
+# which is the step most walkthroughs skip by leaving SSL at "none".
+resource "aws_dms_certificate" "rds_ca" {
+  certificate_id  = "${local.name}-rds-ca"
+  certificate_pem = file("${path.module}/rds-global-bundle.pem")
+}
+
 resource "aws_dms_endpoint" "source" {
   endpoint_id   = "${local.name}-source"
   endpoint_type = "source"
   engine_name   = "mysql"
 
-  server_name   = aws_db_instance.source.address
-  port          = 3306
-  username      = aws_db_instance.source.username
-  password      = random_password.db.result
-  database_name = aws_db_instance.source.db_name
-  ssl_mode      = "require"
+  server_name     = aws_db_instance.source.address
+  port            = 3306
+  username        = aws_db_instance.source.username
+  password        = random_password.db.result
+  database_name   = aws_db_instance.source.db_name
+  ssl_mode        = "verify-ca"
+  certificate_arn = aws_dms_certificate.rds_ca.certificate_arn
 }
 
 resource "aws_dms_endpoint" "target" {

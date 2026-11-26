@@ -272,6 +272,32 @@ def parse_redactions(items):
     return pairs
 
 
+def dismiss_banners(s):
+    """Close the product announcement banners before the shot.
+
+    HCP floats a theming advert across the top of the run page, which ate a
+    third of week 29's figure 01. Best effort: never fails a capture, and
+    removes the element rather than clicking, because script execution is
+    already disabled by the time this runs.
+    """
+    removed = s.send("Runtime.evaluate", returnByValue=True, expression="""
+        (() => {
+          const wanted = /theming is here|try it out|what's new|new console|take a tour/i;
+          let n = 0;
+          for (const el of document.querySelectorAll('div,section,aside,header')) {
+            const t = (el.innerText || '').trim();
+            if (t.length > 400 || !wanted.test(t)) continue;
+            if (el.getBoundingClientRect().height > 320) continue;
+            el.remove(); n++;
+          }
+          return n;
+        })()
+    """)
+    n = (removed.get("result") or {}).get("value") or 0
+    if n:
+        print("  dismissed %d announcement banner(s)" % n)
+
+
 def apply_redactions(s, pairs, attempts=4, settle=1.3):
     """Replace, then PROVE the replacement worked. Never assume it did.
 
@@ -412,6 +438,7 @@ def main():
             # verified is exactly what gets painted.
             s.send("Emulation.setScriptExecutionDisabled", value=True)
             time.sleep(1.0)
+        dismiss_banners(s)
         apply_redactions(s, pairs)
 
         shot = s.send("Page.captureScreenshot", format="png", captureBeyondViewport=False)
