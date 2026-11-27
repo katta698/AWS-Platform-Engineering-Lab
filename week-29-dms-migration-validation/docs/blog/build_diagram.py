@@ -70,7 +70,7 @@ parts.append('<text x="58" y="34" font-family="Arial,sans-serif" '
              'us-east-1</text>')
 
 # VPC frame
-parts.append('<rect x="44" y="56" width="872" height="246" rx="2" fill="none" '
+parts.append('<rect x="44" y="56" width="872" height="258" rx="2" fill="none" '
              'stroke="#8C4FFF" stroke-width="1.5"/>')
 parts.append('<text x="56" y="76" font-family="Arial,sans-serif" '
              'font-size="12" font-weight="600" fill="#8C4FFF">VPC — no '
@@ -105,11 +105,13 @@ parts.append('<path d="M584 166 L732 166" fill="none" stroke="#5A6B7B" '
 parts.append(step(658, 154, "4"))
 
 # CDC path, drawn under the load path
-parts.append('<path d="M324 240 L324 262 L544 262" fill="none" '
+# The dashed run stops short of the label: an arrow drawn through its own
+# caption reads as a strikethrough at full size.
+parts.append('<path d="M324 240 L324 268 L404 268" fill="none" '
              'stroke="#5A6B7B" stroke-width="1.6" stroke-dasharray="5 4" '
              'marker-end="url(#w29ah)"/>')
-parts.append(step(400, 262, "3"))
-parts.append('<text x="420" y="258" text-anchor="start" '
+parts.append(step(364, 256, "3"))
+parts.append('<text x="420" y="272" text-anchor="start" '
              'font-family="Arial,sans-serif" font-size="11" '
              'font-weight="600" fill="#232F3E">written during the load — '
              '2,000 rows, carried by CDC</text>')
@@ -150,6 +152,14 @@ svg = "\n        ".join(parts)
 
 post = sys.argv[1]
 s = io.open(post, encoding="utf-8").read()
-assert "{{DIAGRAM}}" in s, "no {{DIAGRAM}} placeholder in %s" % post
-io.open(post, "w", encoding="utf-8").write(s.replace("{{DIAGRAM}}", svg))
-print("diagram written into %s (%d chars)" % (post, len(svg)))
+if "{{DIAGRAM}}" in s:
+    s = s.replace("{{DIAGRAM}}", svg)
+    how = "placed"
+else:
+    # Re-running on a post that already carries a diagram replaces it, so a
+    # geometry fix does not need the placeholder putting back by hand.
+    start = s.index('<svg viewBox="0 0 960 ')
+    s = s[:start] + svg + s[s.index("</svg>", start) + 6:]
+    how = "replaced"
+io.open(post, "w", encoding="utf-8").write(s)
+print("diagram %s in %s (%d chars)" % (how, post, len(svg)))
