@@ -42,6 +42,8 @@ doesn't load that CSS).
 | `dynamodb.svg` | Database — `#C925D1` (added Week 17, extracted from the official package) |
 | `eks.svg` | Containers — `#ED7100` (added Week 18) |
 | `fargate.svg` | Containers — `#ED7100` (added Week 18) |
+| `rds.svg` | Database — `#C925D1` (added Week 29) |
+| `dms.svg` | Database — `#C925D1` (added Week 29) |
 
 **Adding a new service icon for a future week:** don't re-download the full
 14MB package if you still have it locally. If not, re-download from the URL

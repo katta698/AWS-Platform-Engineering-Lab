@@ -30,45 +30,59 @@ rm -f wk29-destroy.tfplan
 
 echo
 echo "==> verifying against the API (sandbox account)"
+
+# Every probe below asks a question whose only safe answers are "present" and
+# "absent". A call that FAILS answers neither, so it is reported as a failure
+# rather than folded into "gone" -- an expired token otherwise verifies a
+# teardown that never happened.
+who=$(aws sts get-caller-identity --query Account --output text) || {
+  echo "  cannot establish who is asking; the session is not usable."
+  echo "TEARDOWN NOT VERIFIED"; exit 1; }
+echo "  account: ...${who: -4}"
+if [ -n "${LAB_ACCOUNT_ID:-}" ] && [ "$who" != "$LAB_ACCOUNT_ID" ]; then
+  echo "  signed in to the wrong account; this check would report gone for"
+  echo "  resources that are still running."
+  echo "TEARDOWN NOT VERIFIED"; exit 1
+fi
+
 rc=0
 
-# These run against whatever credentials are in the environment. The resources
-# live in the SANDBOX, so this must be a sandbox session, not the management
-# account's -- a check pointed at the wrong account reports gone for a thing
-# that is still running.
-echo "  account: $(aws sts get-caller-identity --query Account --output text)"
+# Counts a filtered query, failing closed. $1 label, rest the aws argv.
+count() {
+  label="$1"; shift
+  if ! out=$("$@" 2>&1); then
+    echo "  CHECK FAILED   $label: $(echo "$out" | head -1)"; rc=1; return
+  fi
+  if [ "$out" = "0" ]; then
+    echo "  gone           $label"
+  else
+    echo "  STILL PRESENT  $label ($out)"; rc=1
+  fi
+}
 
 for id in "${NAME}-source" "${NAME}-target"; do
-  if aws rds describe-db-instances --db-instance-identifier "$id" --region "$REGION" >/dev/null 2>&1; then
+  out=$(aws rds describe-db-instances --db-instance-identifier "$id"           --region "$REGION" 2>&1)
+  if [ $? -eq 0 ]; then
     echo "  STILL PRESENT  db instance $id"; rc=1
-  else
+  elif echo "$out" | grep -q "DBInstanceNotFound"; then
     echo "  gone           db instance $id"
+  else
+    echo "  CHECK FAILED   db instance $id: $(echo "$out" | head -1)"; rc=1
   fi
 done
 
-left=$(aws dms describe-replication-instances --region "$REGION" \
-        --query "length(ReplicationInstances[?ReplicationInstanceIdentifier=='${NAME}'])" \
-        --output text 2>/dev/null || echo 0)
-[ "$left" != "0" ] && { echo "  STILL PRESENT  replication instance"; rc=1; } \
-                   || echo "  gone           replication instance"
+count "replication instance" aws dms describe-replication-instances   --region "$REGION" --output text   --query "length(ReplicationInstances[?ReplicationInstanceIdentifier=='${NAME}'])"
 
-tasks=$(aws dms describe-replication-tasks --region "$REGION" \
-         --query "length(ReplicationTasks[?ReplicationTaskIdentifier=='${NAME}'])" \
-         --output text 2>/dev/null || echo 0)
-[ "$tasks" != "0" ] && { echo "  STILL PRESENT  replication task"; rc=1; } \
-                    || echo "  gone           replication task"
+count "replication task" aws dms describe-replication-tasks   --region "$REGION" --output text   --query "length(ReplicationTasks[?ReplicationTaskIdentifier=='${NAME}'])"
 
-snaps=$(aws rds describe-db-snapshots --region "$REGION" --snapshot-type manual \
-         --query "length(DBSnapshots[?starts_with(DBInstanceIdentifier,'${NAME}')])" \
-         --output text 2>/dev/null || echo 0)
-[ "$snaps" != "0" ] && { echo "  STILL PRESENT  $snaps snapshot(s)"; rc=1; } \
-                    || echo "  gone           snapshots"
+count "snapshots" aws rds describe-db-snapshots --region "$REGION"   --snapshot-type manual --output text   --query "length(DBSnapshots[?starts_with(DBInstanceIdentifier,'${NAME}')])"
 
-lam=$(aws lambda list-functions --region "$REGION" \
-       --query "length(Functions[?starts_with(FunctionName,'${NAME}')])" \
-       --output text 2>/dev/null || echo 0)
-[ "$lam" != "0" ] && { echo "  STILL PRESENT  $lam lambda(s)"; rc=1; } \
-                  || echo "  gone           lambda functions"
+count "lambda functions" aws lambda list-functions --region "$REGION"   --output text   --query "length(Functions[?starts_with(FunctionName,'${NAME}')])"
+
+# Lambda leaves its VPC network interfaces behind for a while after the
+# function goes, and they hold the security group open. Nothing is charged
+# for either, but "destroyed" means the account is back to empty.
+count "security groups" aws ec2 describe-security-groups --region "$REGION"   --output text   --query "length(SecurityGroups[?starts_with(GroupName,'${NAME}')])"
 
 echo
 [ "$rc" -eq 0 ] && echo "Teardown verified." || { echo "TEARDOWN INCOMPLETE"; exit 1; }

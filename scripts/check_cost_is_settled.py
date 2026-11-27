@@ -56,6 +56,8 @@ FIGURE = re.compile(r"\$\d+\.\d{2,}")
 # re-read is accepted in its place. Hours, so it cannot be satisfied by
 # reading twice in a minute.
 STABLE = re.compile(r"COST_STABLE_OVER:\s*(\d+)\s*h")
+# A week's own Cost heading. Arbitrary text without one is not a cost claim.
+COST_HEADING = re.compile(r"^#{1,4}\s*Cost\b", re.M | re.I)
 MIN_STABLE_HOURS = 6
 
 
@@ -64,6 +66,12 @@ def problems_in(text, today, deployed_on=None):
     out = []
     figures = FIGURE.findall(text)
     if not figures:
+        # A week that declares a Cost section and puts no figure in it has
+        # not been measured. Silence here used to read as "settled", which
+        # is the one answer a missing measurement must never give.
+        if COST_HEADING.search(text):
+            out.append("a Cost section with no measured figure in it -- "
+                       "an unmeasured week is not a settled one")
         return out
 
     m = STAMP_EXPLICIT.search(text) or STAMP_PROSE.search(text)
@@ -109,7 +117,11 @@ def problems_in(text, today, deployed_on=None):
 def self_test() -> int:
     today = dt.date(2026, 11, 20)
     cases = [
-        ("no cost figure at all", "Nothing priced here.", None, 0),
+        ("no cost figure and no cost section", "Nothing priced here.", None, 0),
+        ("a Cost section with no figure is not settled",
+         "## Cost\n\nPending; read it later.", None, 1),
+        ("a Cost section with a figure and a stamp is fine",
+         "## Cost\n\n$0.14 <!-- COST_MEASURED_ON: 2026-11-19 -->", None, 0),
         ("a rate is not a measurement", "The plan is $70/month.", None, 0),
         ("figure with no stamp", "Cost: $0.14 measured.", None, 1),
         ("stamped today, no usage day given",
