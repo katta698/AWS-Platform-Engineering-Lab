@@ -7,16 +7,16 @@ Target is 4-7 figures in the published post. Slot 01 is the HCP run, every
 week, captured at the moment of the apply.
 
 When the week's point is that something RUNS, a figure must show it mid-run.
-Here that is slot 04: the task in the console while it is migrating, not only
-its outcome. Week 28 had no such figure and the evidence had to come from
-CloudTrail after the fact.
+Here that is slot 04: the task in the console with replication still ongoing.
+What it caught is better than planned — the run without the type rule, showing
+a full load at 100% beside the status `Load completed with errors`.
 
 | # | File | Section | What it shows | Source | When |
 |---|------|---------|---------------|--------|------|
 | 01 | `01-hcp-runs.png` | Implementation | The HCP run against the **sandbox** account, plan then apply | HCP | **at the moment of the apply** |
 | 02 | `02-hcp-variables.png` | Implementation | Workspace variables — the sandbox role ARN, masked, no stored keys | HCP | at the apply |
 | 03 | `03-endpoints-connected.png` | Implementation | Both DMS endpoints with a successful connection test | **AWS console** | after apply |
-| 04 | `04-task-running.png` | Validation | The task mid-migration: full load progressing, CDC started | **AWS console** | **while it runs** |
+| 04 | `04-load-completed-with-errors.png` | Validation | The task live, full load at 100% and CDC ongoing, status `Load completed with errors` | **AWS console** | **while it runs** |
 | 05 | `05-table-statistics-validated.png` | Validation | Table statistics: load complete, 100%, and the validation column beside it | **AWS console** | after the load |
 | 06 | `06-complete-but-empty.png` | Validation | **The week.** The same load with and without the type rule: 100% complete over an empty target, then 6,020 rows validated | **Real terminal** | after validation |
 | 07 | `07-destroyed.png` | Cleanup | Nothing left in the sandbox, queried against the API | **Real terminal** | after destroy |
