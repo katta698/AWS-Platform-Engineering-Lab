@@ -20,7 +20,7 @@ a full load at 100% beside the status `Load completed with errors`.
 | 05 | `05-table-statistics-validated.png` | Validation | Table statistics: load complete, 100%, and the validation column beside it | **AWS console** | after the load |
 | 06 | `06-complete-but-empty.png` | Validation | **The week.** The same load with and without the type rule: 100% complete over an empty target, then 6,020 rows validated | **Real terminal** | after validation |
 | 07 | `07-destroyed.png` | Cleanup | Nothing left in the sandbox, queried against the API | **Real terminal** | after destroy |
-| 08 | `08-cost.png` | Security and Cost | Cost Explorer filtered to the sandbox account, DMS and RDS lines | AWS console | **after teardown + 2 days** |
+| 08 | `08-cost.png` | Security and Cost | The bill for the sandbox account, DMS and RDS lines, beside both readings | **Real terminal** | **after teardown + 2 days** |
 
 Figure 06 carries the finding: a task that reports complete beside rows that do
 not match. If validation reports zero mismatches, that is the result and the
@@ -34,8 +34,16 @@ reported 100% complete over an empty target, and with it, which validated
 `scripts/reproduce_mapping_failure.py` rather than quoted, because the first
 run's task was replaced and took its log stream with it.
 
-Figure 08 is filtered by `LINKED_ACCOUNT`, not by service. Everything in the
-sandbox is this lab.
+Figure 08 is filtered by `LINKED_ACCOUNT`, not by service, the filter held in
+`cost-filter.json` so the account id never reaches the frame. The assumption
+behind filtering that way, that everything in the sandbox is this lab, turned
+out to be not quite true: a `projectebs-config` bucket from August contributes
+$0.0001 of S3. The figure shows that line rather than hiding it.
+
+It is a real terminal rather than a console shot, which is what weeks 25 and 27
+did too. A Cost Explorer deep link ignores its own date parameters and renders
+the graph as Access denied under a federated session, so the console route
+produces a picture of the wrong period.
 
 ## Console deep links
 

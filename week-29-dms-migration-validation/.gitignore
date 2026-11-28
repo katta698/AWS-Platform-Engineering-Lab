@@ -12,3 +12,4 @@ results/*
 terraform/environments/dev/build/
 terraform/environments/dev/*.zip
 rds-global-bundle.pem
+docs/blog/terminal/cost-filter.json

@@ -7,7 +7,7 @@ measure whether the target agrees.
 
 | | |
 |---|---|
-| **Cost** | pending; read 2026-11-29 for the 26 Nov UTC usage day |
+| **Cost** | **$0.1525 measured** (DMS $0.0744, RDS $0.0781) |
 | **Provisioning** | Terraform ≥ 1.10, HCP workspace `week-29-dev`, sandbox account |
 | **Region** | us-east-1 |
 
@@ -158,10 +158,27 @@ which is not the same as the resources being gone.
 
 ## Cost
 
-Pending. The lab ran on **26 November UTC**; Cost Explorer keeps revising a
-day for hours after it closes, so the figure is read on 2026-11-29 and
-recorded here, filtered by `LINKED_ACCOUNT` = the sandbox rather than by
-service.
+**Measured: $0.1525** for 26 and 27 Nov UTC, the days the lab ran.
+<!-- COST_MEASURED_ON: 2026-11-28 COST_STABLE_OVER: 11h -->
+Read 2026-11-28 at 03:50 UTC and again at 14:48 UTC, with the DMS and RDS
+lines identical in both.
+
+| Line | Cost |
+|---|---|
+| AWS DMS, one `dms.t3.micro` | $0.0744 |
+| Amazon RDS, two `db.t4g.micro` and storage | $0.0781 |
+
+The stack ran about two and a half hours, so the whole experiment cost less
+than a bus fare. Validation is not a line item: it runs on the replication
+instance you are already paying for, and its cost shows up as load on the
+two databases rather than as a charge of its own.
+
+**Read it by account, and know what else is in the account.** The sandbox is
+meant to hold only lab work, so filtering Cost Explorer by `LINKED_ACCOUNT`
+should give the week's spend without deciding which service lines belong to
+it. A pre-existing `projectebs-config` bucket from August also sits there and
+contributed $0.0001 of S3 requests, which is nothing today and is still an
+assumption that has stopped being true.
 
 ## What is different in production
 

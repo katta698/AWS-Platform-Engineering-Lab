@@ -16,5 +16,37 @@
       "2026-11-28": {}
     },
     "total": 0.152533
+  },
+  {
+    "read_at_utc": "2026-11-28T14:48+00:00",
+    "settled": false,
+    "by_day": {
+      "2026-11-26": {
+        "AWS Database Migration Service": 0.0744,
+        "Amazon Relational Database Service": 0.074309,
+        "Amazon Simple Storage Service": 4.7e-05
+      },
+      "2026-11-27": {
+        "Amazon Relational Database Service": 0.003743,
+        "Amazon Simple Storage Service": 5.2e-05
+      },
+      "2026-11-28": {
+        "Amazon Simple Storage Service": 1.1e-05
+      }
+    },
+    "total": 0.152562,
+    "stable_over_hours": 0,
+    "note": "DMS and RDS identical to the reading 11.0 h earlier. The only movement was S3, which belongs to a pre-existing projectebs-config bucket created 2026-08-10, not to this lab. Reading by LINKED_ACCOUNT therefore over-counts week 29 by about $0.0001.",
+    "lab_lines": {
+      "2026-11-26": {
+        "AWS Database Migration Service": 0.0744,
+        "Amazon Relational Database Service": 0.074309
+      },
+      "2026-11-27": {
+        "Amazon Relational Database Service": 0.003743
+      }
+    },
+    "lab_total": 0.152452,
+    "lab_lines_unchanged_over_hours": 11.0
   }
 ]
