@@ -1,0 +1,20 @@
+[
+  {
+    "read_at_utc": "2026-11-28T03:50+00:00",
+    "settled": false,
+    "note": "Provisional. Usage days 26 and 27 Nov UTC; 27 Nov closed only hours before this read. Cost Explorer's Estimated flag is true for every day of the open month, so it is not a settle signal.",
+    "by_day": {
+      "2026-11-26": {
+        "AWS Database Migration Service": 0.0744,
+        "Amazon Relational Database Service": 0.074309,
+        "Amazon Simple Storage Service": 4.7e-05
+      },
+      "2026-11-27": {
+        "Amazon Relational Database Service": 0.003743,
+        "Amazon Simple Storage Service": 3.4e-05
+      },
+      "2026-11-28": {}
+    },
+    "total": 0.152533
+  }
+]
