@@ -1,0 +1,12 @@
+{
+  "legend": [
+    "pick the resource type: snapshots, volumes and AMIs are separate choices",
+    "retention period, minimum 1 day and maximum 365 — this is the only window you get",
+    "Rule lock: locking the RULE stops someone deleting the protection itself"
+  ],
+  "marks": [
+    {"n": 1, "at": [665, 596], "arrow": "right"},
+    {"n": 2, "at": [380, 931], "arrow": "right"},
+    {"n": 3, "at": [868, 1133], "arrow": "left"}
+  ]
+}

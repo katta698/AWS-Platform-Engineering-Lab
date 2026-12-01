@@ -1,0 +1,12 @@
+{
+  "test": "delete a snapshot while a retention rule exists",
+  "snapshot": "snap-0a5ea3d89c4fc80b6",
+  "rule": "y2pC7TNj2X4",
+  "retention": "1 day",
+  "landed_in_recycle_bin": true,
+  "bin_entry": "2026-12-01T14:02:12 GMT-6",
+  "bin_exit": "2026-12-02T14:02:12 GMT-6",
+  "still_billing": true,
+  "note": "Identical console action to the previous test. The only difference is that a retention rule existed first. AWS states resources in the Recycle Bin incur the same charges as regular EBS resources.",
+  "measured_at": "2026-12-01T20:07:53+00:00"
+}
