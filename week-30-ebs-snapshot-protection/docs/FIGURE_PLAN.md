@@ -30,9 +30,9 @@ belong to the lab guide, which is the runbook a reader follows.
 | 05 | `05-snapshot-completed.png` | Implementation | The snapshot at 100%, with its size | **Console** | |
 | 06 | `06-dlm-policy-create.png` | Implementation | Data Lifecycle Manager, the schedule and retention being set | **Console** | ✅ |
 | 07 | `07-dlm-policy-enabled.png` | Implementation | The policy ENABLED, with its execution role | **Console** | |
-| 08 | `08-rbin-rule-create.png` | Validation | Recycle Bin, a retention rule being created | **Console** | |
-| 09 | `09-rbin-rule-list.png` | Validation | The rule active, and what it applies to | **Console** | |
-| 10 | `10-delete-no-rule.png` | Validation | **The week.** A snapshot deleted with no rule in place, and the confirmation that offers no undo | **Console** | ✅ |
+| 08 | `08-delete-no-rule.png` | Validation | **The week.** A snapshot deleted while no retention rule exists, and the confirmation that offers no undo | **Console** | ✅ |
+| 09 | `09-rbin-rule-create.png` | Validation | Recycle Bin, a retention rule being created | **Console** | |
+| 10 | `10-rbin-rule-list.png` | Validation | The rule active, and what it applies to | **Console** | |
 | 11 | `11-rbin-holds-snapshot.png` | Validation | The same delete with a rule: the snapshot sitting in the Recycle Bin, still billing | **Console** | ✅ |
 | 12 | `12-rbin-recover.png` | Validation | Recovering it, and the snapshot back in the list | **Console** | |
 | 13 | `13-lock-governance.png` | Validation | Manage snapshot lock, governance mode | **Console** | |
@@ -44,13 +44,18 @@ belong to the lab guide, which is the runbook a reader follows.
 | 19 | `19-destroyed.png` | Cleanup | Snapshots, volumes and the Recycle Bin all empty, read in the console | **Console** | ✅ |
 | 20 | `20-cost.png` | Security and Cost | Cost Explorer filtered to the sandbox | **Console** | |
 
-## Why slot 10 carries the week
+## Why slot 08 carries the week
 
 Almost everyone believes a deleted snapshot is recoverable. It is not, unless
 a Recycle Bin retention rule already existed in that Region when the delete
-happened. There is no grace period and no undo. Slot 10 is the console's own
+happened. There is no grace period and no undo. Slot 08 is the console's own
 confirmation dialog at the moment that is true, and slot 11 is the same
-action with the rule in place.
+action once the rule exists.
+
+The order matters and is the order a reader must follow: the unprotected
+delete has to be photographed BEFORE the retention rule is created, because
+the rule would catch it. An earlier draft numbered the rule first, which
+would have made the sequence impossible to reproduce.
 
 ## The compliance lock, and what teardown may not be able to remove
 

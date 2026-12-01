@@ -1,0 +1,10 @@
+{
+  "legend": [
+    "the policy is ENABLED and will run on its schedule",
+    "EBS snapshot policy, created from the form in the previous figure"
+  ],
+  "marks": [
+    {"n": 1, "at": [1206, 233], "arrow": "below"},
+    {"n": 2, "at": [931, 233], "arrow": "below"}
+  ]
+}

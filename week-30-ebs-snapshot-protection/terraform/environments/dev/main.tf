@@ -181,3 +181,43 @@ resource "aws_iam_role_policy_attachment" "dlm" {
 }
 
 data "aws_caller_identity" "me" {}
+
+# ---------------------------------------------------------- lifecycle policy
+# Figure 06 shows the console wizard with every setting marked, which is what
+# a reader follows. The policy object itself is infrastructure, like the
+# volume and the roles, so it is declared rather than clicked.
+#
+# The schedule never fires during the lab: it runs daily at 03:00 UTC and the
+# stack lives for hours. That is deliberate. What this demonstrates is that
+# the policy selects volumes by TAG, and that its retention count is the only
+# thing standing between an automatically created snapshot and deletion.
+
+resource "aws_dlm_lifecycle_policy" "daily" {
+  description        = "week30 daily snapshots"
+  execution_role_arn = aws_iam_role.dlm.arn
+  state              = "ENABLED"
+
+  policy_details {
+    resource_types = ["VOLUME"]
+
+    target_tags = {
+      Backup = "daily"
+    }
+
+    schedule {
+      name = "daily-0300-utc"
+
+      create_rule {
+        interval      = 24
+        interval_unit = "HOURS"
+        times         = ["03:00"]
+      }
+
+      retain_rule {
+        count = 3
+      }
+
+      copy_tags = true
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "legend": [
+    "target volumes, not instances",
+    "the policy selects by TAG, so the volume carries Backup=daily from Terraform",
+    "the execution role: Default role is created for you on first use"
+  ],
+  "marks": [
+    {
+      "n": 1,
+      "at": [
+        338,
+        302
+      ],
+      "arrow": "right"
+    },
+    {
+      "n": 2,
+      "at": [
+        435,
+        411
+      ],
+      "arrow": "right"
+    },
+    {
+      "n": 3,
+      "at": [
+        337,
+        738
+      ],
+      "arrow": "right"
+    }
+  ]
+}

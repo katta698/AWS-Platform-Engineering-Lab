@@ -1,0 +1,10 @@
+{
+  "test": "delete a snapshot while no retention rule exists",
+  "snapshot": "snap-04afb12f624863ecc",
+  "deleted_via": "AWS console, Snapshots -> snapshot -> Delete, typed 'delete' to confirm",
+  "retention_rules_at_time_of_delete": 0,
+  "present_after_delete": false,
+  "recoverable": false,
+  "note": "The confirmation dialog asks you to type the word delete and says nothing about the Recycle Bin, a retention period, or any way back. With no rule in place there is none.",
+  "measured_at": "2026-12-01T19:51:53+00:00"
+}

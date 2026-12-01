@@ -58,9 +58,17 @@ async def _do(page, kind, label, timeout=4000):
         try:
             if kind == "button":
                 loc = root.get_by_role("button", name=label, exact=True).first
+                await loc.click(timeout=timeout)
+            elif kind == "fill":
+                # "placeholder=value": consoles label their inputs with
+                # placeholder text far more consistently than with a <label>.
+                ph, _, val = label.partition("=")
+                loc = root.get_by_placeholder(ph, exact=False).first
+                await loc.click(timeout=timeout)
+                await loc.fill(val, timeout=timeout)
             else:
                 loc = root.get_by_text(label, exact=False).first
-            await loc.click(timeout=timeout)
+                await loc.click(timeout=timeout)
             return True
         except Exception:
             continue
@@ -99,6 +107,8 @@ def main():
                     help="click by visible text; repeatable, in order")
     ap.add_argument("--button", action="append", default=[], metavar="NAME",
                     help="click a BUTTON by exact name")
+    ap.add_argument("--fill", action="append", default=[], metavar="PLACEHOLDER=VALUE",
+                    help="type into the input whose placeholder matches")
     ap.add_argument("--wait", action="append", default=[], metavar="MS")
     ap.add_argument("--settle", type=int, default=14000,
                     help="ms to wait after the page loads")
@@ -109,7 +119,7 @@ def main():
     # interleave the way they were typed.
     steps, argv = [], sys.argv[1:]
     for i, tok in enumerate(argv):
-        if tok in ("--click", "--button", "--wait") and i + 1 < len(argv):
+        if tok in ("--click", "--button", "--wait", "--fill") and i + 1 < len(argv):
             steps.append((tok[2:], argv[i + 1]))
     return asyncio.run(run(a.url, steps, a.settle, a.headed))
 
