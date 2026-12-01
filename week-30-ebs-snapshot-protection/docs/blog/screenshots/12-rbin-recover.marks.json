@@ -1,0 +1,10 @@
+{
+  "legend": [
+    "the recovered snapshot, back in the list and completed",
+    "the original snapshot, which was never deleted"
+  ],
+  "marks": [
+    {"n": 1, "at": [542, 241], "arrow": "below"},
+    {"n": 2, "at": [542, 268], "arrow": "right"}
+  ]
+}

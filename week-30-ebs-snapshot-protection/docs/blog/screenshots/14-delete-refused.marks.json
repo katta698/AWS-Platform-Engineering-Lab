@@ -1,0 +1,10 @@
+{
+  "legend": [
+    "the refusal: the snapshot is locked, so the delete did not happen",
+    "the Delete button is still offered; the lock stops the action, not the attempt"
+  ],
+  "marks": [
+    {"n": 1, "at": [587, 143], "arrow": "below"},
+    {"n": 2, "at": [1245, 191], "arrow": "below"}
+  ]
+}

@@ -59,6 +59,14 @@ async def _do(page, kind, label, timeout=4000):
             if kind == "button":
                 loc = root.get_by_role("button", name=label, exact=True).first
                 await loc.click(timeout=timeout)
+            elif kind == "menu":
+                # A menu item, never a page tab of the same name. The EC2
+                # snapshot page carries a "Snapshot settings" TAB and a
+                # "Snapshot settings" submenu; plain text matching takes the
+                # tab, so the submenu never opens and the item under it is
+                # reported missing.
+                loc = root.get_by_role("menuitem", name=label, exact=False).first
+                await loc.click(timeout=timeout)
             elif kind == "fill":
                 # "placeholder=value": consoles label their inputs with
                 # placeholder text far more consistently than with a <label>.
@@ -107,6 +115,8 @@ def main():
                     help="click by visible text; repeatable, in order")
     ap.add_argument("--button", action="append", default=[], metavar="NAME",
                     help="click a BUTTON by exact name")
+    ap.add_argument("--menu", action="append", default=[], metavar="NAME",
+                    help="click a MENU ITEM by name, not a tab of the same name")
     ap.add_argument("--fill", action="append", default=[], metavar="PLACEHOLDER=VALUE",
                     help="type into the input whose placeholder matches")
     ap.add_argument("--wait", action="append", default=[], metavar="MS")
@@ -119,7 +129,8 @@ def main():
     # interleave the way they were typed.
     steps, argv = [], sys.argv[1:]
     for i, tok in enumerate(argv):
-        if tok in ("--click", "--button", "--wait", "--fill") and i + 1 < len(argv):
+        if tok in ("--click", "--button", "--wait", "--fill",
+                   "--menu") and i + 1 < len(argv):
             steps.append((tok[2:], argv[i + 1]))
     return asyncio.run(run(a.url, steps, a.settle, a.headed))
 

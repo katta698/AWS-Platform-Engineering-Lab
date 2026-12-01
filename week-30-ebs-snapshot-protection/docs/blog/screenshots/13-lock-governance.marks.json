@@ -1,0 +1,12 @@
+{
+  "legend": [
+    "Governance mode: locked, but anyone with the right IAM permission can unlock it",
+    "Compliance mode: once the cooling-off period expires, nobody can unlock it",
+    "the duration floor, minimum 1 day — there is no shorter lock in the console"
+  ],
+  "marks": [
+    {"n": 1, "at": [306, 451], "arrow": "below"},
+    {"n": 2, "at": [611, 451], "arrow": "below"},
+    {"n": 3, "at": [375, 663], "arrow": "right"}
+  ]
+}

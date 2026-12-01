@@ -1070,7 +1070,52 @@ def capture(url: str, output_path: Path, wait_selector: str | None, wait_ms: int
             # title, submit button -- and the relaxed text strategies below
             # match the first of those, which submits nothing and captures a
             # form that looks filled in but was never sent.
-            if click_text.startswith("button:"):
+            # "menu:Snapshot settings" picks the Actions MENU ITEM, never the
+            # page tab of the same name. The EC2 snapshot detail page carries
+            # both, and the tab strategy runs first, so an unqualified click
+            # switches tabs and the submenu never opens.
+            # "lastbutton:Delete" clicks the LAST button of that name. A
+            # confirmation dialog repeats the action word of the button that
+            # opened it, and .first is the one behind the modal, which the
+            # modal then blocks -- reported as "could not click".
+            # "type:delete" fills the confirmation box. Photographing what a
+            # modal does requires completing it, and AWS gates destructive
+            # dialogs behind a typed word; without this the button stays
+            # disabled and the capture reports a click it could not make.
+            if click_text.startswith("type:"):
+                value = click_text[len("type:"):]
+                typed = False
+                for root in roots:
+                    try:
+                        box = root.locator(
+                            "input[type=text]:visible, input:not([type]):visible").last
+                        box.fill(value, timeout=4000)
+                        typed = True
+                        break
+                    except Exception:
+                        continue
+                if not typed:
+                    shut_down(context, page, cdp_port)
+                    raise SystemExit(
+                        f"ERROR: could not type {value!r} into any visible box")
+                page.wait_for_timeout(click_wait_ms)
+                continue
+
+            if click_text.startswith("lastbutton:"):
+                click_text = click_text[len("lastbutton:"):]
+                strategies = (
+                    lambda r: r.get_by_role("button", name=click_text,
+                                            exact=True).last,
+                    lambda r: r.locator("button", has_text=click_text).last,
+                )
+            elif click_text.startswith("menu:"):
+                click_text = click_text[len("menu:"):]
+                strategies = (
+                    lambda r: r.get_by_role("menuitem", name=click_text, exact=True),
+                    lambda r: r.get_by_role("menuitem", name=click_text, exact=False),
+                    lambda r: r.locator("[role=menuitem]", has_text=click_text),
+                )
+            elif click_text.startswith("button:"):
                 click_text = click_text[len("button:"):]
                 strategies = (
                     lambda r: r.get_by_role("button", name=click_text, exact=True),
