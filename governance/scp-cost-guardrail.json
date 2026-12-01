@@ -160,7 +160,8 @@
         "StringEquals": {
           "ec2:VolumeType": [
             "io1",
-            "io2"
+            "io2",
+            "io2a"
           ]
         }
       }

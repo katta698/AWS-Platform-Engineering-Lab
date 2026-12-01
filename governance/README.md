@@ -58,6 +58,8 @@ Run from the sandbox member account, 2026-11-22:
 | `ec2:CreateVolume` io1 | `UnauthorizedOperation` |
 | `ec2:CreateVolume` 8 GiB gp3 | Allowed — the lab size still works |
 | `ec2:ModifyVolume` 8 GiB &rarr; 200 GiB | `UnauthorizedOperation` |
+| `ec2:CreateVolume` io2a, Adaptive | `UnauthorizedOperation` |
+| `ec2:CreateVolume` gp3a, Adaptive | Allowed — the cheap adaptive type still works |
 
 ### The size cap did not hold until it was tested
 
@@ -69,6 +71,14 @@ its first run. `ModifyVolume` is now denied outright: nothing in these
 accounts needs to grow a volume in place, and a conditional deny on a key the
 action ignores is not a control. No AWS documentation states which actions
 evaluate the key; only the attempt does.
+
+### A type allow-list goes stale on its own
+
+AWS introduced Adaptive Volumes in November 2026, adding `gp3a` and `io2a`
+alongside `gp3` and `io2`. The first version of these rules named `io1` and
+`io2`, so `io2a` — the same provisioned IOPS pricing under a new name — was
+not denied at all. Any rule that names resource types by hand needs re-reading
+whenever the service ships a new one, and nothing warns you that it has.
 
 `shield:CreateSubscription` was **not** tested live. If the deny had failed,
 the call itself would have committed $36,000. It sits in the same statement as
