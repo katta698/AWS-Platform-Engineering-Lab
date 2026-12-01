@@ -84,6 +84,19 @@ whenever the service ships a new one, and nothing warns you that it has.
 the call itself would have committed $36,000. It sits in the same statement as
 `savingsplans:CreateSavingsPlan`, which was tested and denied.
 
+### Why the lab budgets are $5, not $20
+
+A budget only alerts, so its threshold should be set from what the account
+actually spends, not copied from another account. The sandbox spent $0.00,
+$0.00 and $0.15 in September, October and November; the DR account will spend
+less. At $20 the first alert lands at $10, so a forgotten `t3.micro` takes
+over a month to trip it and a forgotten 8 GiB volume never does. At $5 the
+first alert lands at $2.50 and a forgotten micro instance trips it in about
+ten days, while the waste is still pennies.
+
+The management account keeps a higher limit because it genuinely spends
+$16-23 a month.
+
 ## What this does NOT protect against
 
 **The management account is not covered, and that is where the labs run.**
@@ -159,7 +172,7 @@ locked in compliance mode can only be escaped by closing the account.
 | Account | Created and active |
 | `OrganizationAccountAccessRole` | Assumable from the management account |
 | Cost guardrail | Inherited from the root, verified by a refused 200 GiB volume |
-| Budget `dr-monthly-cost` | $20/month, alerts at 50%, 100% and forecast 100% |
+| Budget `dr-monthly-cost` | $5/month, alerts at 50%, 100% and forecast 100% |
 | Running resources | None |
 
 An account cannot be deleted, only closed, and a closed account remains for
@@ -174,7 +187,7 @@ Lab work moves to the `ent-wkld-dev-sandbox` account (Workloads-OU
 |---|---|
 | OIDC provider `app.terraform.io` | Created, client id `aws.workload.identity` |
 | `hcp-terraform-role` | Created, same trust policy as the management account's, `AdministratorAccess` attached |
-| Budget `sandbox-monthly-cost` | $20/month, alerts at 50%, 100% and forecast 100% |
+| Budget `sandbox-monthly-cost` | $5/month, alerts at 50%, 100% and forecast 100% |
 | Default VPCs | Present in us-east-1 and us-west-2 |
 | Running resources | None |
 
