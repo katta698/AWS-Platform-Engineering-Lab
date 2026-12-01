@@ -180,6 +180,38 @@ def capture_window(hwnd, out: Path) -> tuple[int, int]:
     return w, h
 
 
+def kill_tree(proc, title):
+    """Close the terminal and everything under it.
+
+    Killing the spawned process is not enough, and neither is killing its
+    tree: mintty detaches, so the process this script started has already
+    exited and the window belongs to a new one it is no longer a parent of.
+    The window itself is the only reliable handle, so the PID is read back
+    off it. Every capture used to leave a terminal on screen.
+    """
+    pids = set()
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+    def cb(h, _l):
+        n = user32.GetWindowTextLengthW(h)
+        if n:
+            b = ctypes.create_unicode_buffer(n + 1)
+            user32.GetWindowTextW(h, b, n + 1)
+            if b.value.replace(chr(160), " ").strip() == title:
+                pid = wintypes.DWORD()
+                user32.GetWindowThreadProcessId(h, ctypes.byref(pid))
+                pids.add(pid.value)
+        return True
+    user32.EnumWindows(cb, 0)
+    pids.add(proc.pid)
+    for pid in pids:
+        subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"],
+                       capture_output=True)
+    try:
+        proc.kill()
+    except Exception:
+        pass
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("script")
@@ -253,7 +285,7 @@ def main() -> int:
     #   - the trailing `set +x` was itself traced and appeared in the frame.
     inner = (f'cd "{script.parent.as_posix()}" && '
              f'"{GIT_BASH}" --noprofile --norc -x "./{script.name}"; '
-             f'touch "{done.as_posix()}"; sleep 600')
+             f'touch "{done.as_posix()}"; sleep 120')
     cmd = [MINTTY, "-t", title, "-s", f"{args.cols},{rows}",
            "-o", f"Font=Consolas", "-o", f"FontHeight={args.font_size}",
            "-o", "ThemeFile=", "-o", "ForegroundColour=220,220,220",
@@ -265,21 +297,21 @@ def main() -> int:
     proc = subprocess.Popen(cmd, env=env)
 
     print(f"opened a real terminal ({args.cols}x{rows}); waiting for the commands...")
-    deadline = time.time() + 180
-    while time.time() < deadline and not done.exists():
-        time.sleep(0.4)
-    if not done.exists():
-        proc.kill()
-        raise SystemExit("the commands did not finish in the terminal")
-    time.sleep(1.2)   # let the last line paint
+    try:
+        deadline = time.time() + 180
+        while time.time() < deadline and not done.exists():
+            time.sleep(0.4)
+        if not done.exists():
+            raise SystemExit("the commands did not finish in the terminal")
+        time.sleep(1.2)   # let the last line paint
 
-    hwnd = find_window(title)
-    if not hwnd:
-        proc.kill()
-        raise SystemExit("could not find the terminal window to photograph")
+        hwnd = find_window(title)
+        if not hwnd:
+            raise SystemExit("could not find the terminal window to photograph")
 
-    w, h = capture_window(hwnd, out)
-    proc.kill()
+        w, h = capture_window(hwnd, out)
+    finally:
+        kill_tree(proc, title)
     try:
         done.unlink()
     except OSError:

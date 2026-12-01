@@ -44,6 +44,9 @@ doesn't load that CSS).
 | `fargate.svg` | Containers — `#ED7100` (added Week 18) |
 | `rds.svg` | Database — `#C925D1` (added Week 29) |
 | `dms.svg` | Database — `#C925D1` (added Week 29) |
+| `ebs.svg` | Storage — `#7AA116` (added Week 30) |
+| `ebs-snapshot.svg` | Storage — resource icon, line style rather than a colored square (added Week 30) |
+| `dlm.svg` | Storage — resource icon, Amazon Data Lifecycle Manager (added Week 30) |
 
 **Adding a new service icon for a future week:** don't re-download the full
 14MB package if you still have it locally. If not, re-download from the URL
