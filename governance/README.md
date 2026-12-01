@@ -53,6 +53,22 @@ Run from the sandbox member account, 2026-11-22:
 | `savingsplans:CreateSavingsPlan` | `AccessDeniedException` |
 | `ec2:AllocateHosts` | `UnauthorizedOperation` |
 | `braket:SearchDevices` | `AccessDeniedException` |
+| `ec2:CreateVolume` 200 GiB gp3 | `UnauthorizedOperation` |
+| `ec2:CreateVolume` io2, 20,000 IOPS | `UnauthorizedOperation` |
+| `ec2:CreateVolume` io1 | `UnauthorizedOperation` |
+| `ec2:CreateVolume` 8 GiB gp3 | Allowed — the lab size still works |
+| `ec2:ModifyVolume` 8 GiB &rarr; 200 GiB | `UnauthorizedOperation` |
+
+### The size cap did not hold until it was tested
+
+`ec2:VolumeSize` is evaluated on `CreateVolume` but **not** on
+`ec2:ModifyVolume`. The first version of the EBS rules denied oversized
+creation and left resizing conditional on the same key, so an 8 GiB volume
+could be created and then grown to any size, which the proof above caught on
+its first run. `ModifyVolume` is now denied outright: nothing in these
+accounts needs to grow a volume in place, and a conditional deny on a key the
+action ignores is not a control. No AWS documentation states which actions
+evaluate the key; only the attempt does.
 
 `shield:CreateSubscription` was **not** tested live. If the deny had failed,
 the call itself would have committed $36,000. It sits in the same statement as
