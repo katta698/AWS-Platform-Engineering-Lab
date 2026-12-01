@@ -1,0 +1,12 @@
+{
+  "legend": [
+    "the restored volume must be in the SAME AZ as the instance that will mount it",
+    "Volume initialization rate, new: how fast blocks come back from S3, at extra cost",
+    "Multi-AZ setup, new: synchronous replication to a standby AZ for RPO 0"
+  ],
+  "marks": [
+    {"n": 1, "at": [369, 687], "arrow": "right"},
+    {"n": 2, "at": [153, 841], "arrow": "right"},
+    {"n": 3, "at": [52, 946], "arrow": "right"}
+  ]
+}

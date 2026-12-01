@@ -1,0 +1,12 @@
+{
+  "legend": [
+    "compliance mode: cannot be unlocked once the cooling-off period ends",
+    "the cooling-off period, 1 to 72 hours — the only window in which it is reversible",
+    "with no cooling-off the console makes you acknowledge that nobody can undo it"
+  ],
+  "marks": [
+    {"n": 1, "at": [611, 451], "arrow": "below"},
+    {"n": 2, "at": [340, 762], "arrow": "right"},
+    {"n": 3, "at": [336, 939], "arrow": "right"}
+  ]
+}

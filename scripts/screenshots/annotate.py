@@ -64,12 +64,24 @@ def _badge_centre(at, side, gap=GAP):
             "above": (x, y - gap), "below": (x, y + gap)}[side]
 
 
-def _ink(img, box):
+def _dark_background(img):
+    """True for a figure that is light text on a dark field.
+
+    A terminal capture inverts the assumption below: every pixel in it is
+    darker than the console's paper, so the whole frame reads as occupied,
+    nothing scores clean, and every badge lands on the text it points at.
+    """
+    px = sorted(img.convert("L").resize((80, 80)).getdata())
+    return px[len(px) // 2] < 128
+
+
+def _ink(img, box, dark=False):
     """How much of `box` already has something drawn in it, 0.0 to 1.0.
 
     The console is light grey and near-white; anything a reader needs to read
     is darker. Counting dark pixels is a good enough proxy for "this area is
-    occupied" without knowing anything about the page.
+    occupied" without knowing anything about the page. On a dark figure the
+    test is the other way round -- the content is the light pixels.
     """
     x0, y0, x1, y1 = (int(v) for v in box)
     x0, y0 = max(x0, 0), max(y0, 0)
@@ -78,10 +90,11 @@ def _ink(img, box):
         return 1.0                      # off-image counts as unusable
     crop = img.crop((x0, y0, x1, y1)).convert("L")
     px = list(crop.getdata())
-    return sum(1 for v in px if v < 205) / float(len(px))
+    hit = (lambda v: v > 110) if dark else (lambda v: v < 205)
+    return sum(1 for v in px if hit(v)) / float(len(px))
 
 
-def _path_ink(img, frm, to):
+def _path_ink(img, frm, to, dark=False):
     """How much content the arrow would be drawn across.
 
     Scoring only the badge let a mark roam far away and then draw a long
@@ -98,11 +111,11 @@ def _path_ink(img, frm, to):
         y = frm[1] + (to[1] - frm[1]) * t
         if ((x - to[0]) ** 2 + (y - to[1]) ** 2) ** 0.5 < 34:
             continue
-        worst = max(worst, _ink(img, (x - 5, y - 5, x + 5, y + 5)))
+        worst = max(worst, _ink(img, (x - 5, y - 5, x + 5, y + 5), dark))
     return worst
 
 
-def _place(img, at, wanted, caption_size):
+def _place(img, at, wanted, caption_size, dark=False):
     """Pick a side and distance whose badge and caption land on empty pixels.
 
     Hand-placed coordinates were covering the text they pointed at, once per
@@ -138,8 +151,8 @@ def _place(img, at, wanted, caption_size):
             if caption_size:
                 boxes.append(_caption_box((cx, cy), side, caption_size,
                                           img.size))
-            score = max([_ink(img, b) for b in boxes]
-                        + [_path_ink(img, (cx, cy), at)])
+            score = max([_ink(img, b, dark) for b in boxes]
+                        + [_path_ink(img, (cx, cy), at, dark)])
             # Strict on purpose. A caption box is wide, so a whole word of
             # someone else's text sitting inside it is only a few percent of
             # its area; at a 2% threshold that read as "clear" and the caption
@@ -155,6 +168,7 @@ def annotate(img, marks):
     """Return a new image with every mark drawn on it."""
     out = img.convert("RGB").copy()
     d = ImageDraw.Draw(out)
+    dark = _dark_background(img)
     num_font = _font(26)
     say_font = _font(19)
 
@@ -163,7 +177,8 @@ def annotate(img, marks):
         say = m.get("say")
         tb = d.textbbox((0, 0), say, font=say_font) if say else None
         cap_wh = (tb[2] - tb[0], tb[3] - tb[1]) if tb else None
-        (cx, cy), side = _place(img.convert("RGB"), at, m.get("arrow"), cap_wh)
+        (cx, cy), side = _place(img.convert("RGB"), at, m.get("arrow"),
+                                cap_wh, dark)
 
         # The arrow stops short of both the badge and the target so neither is
         # covered by the line that connects them.

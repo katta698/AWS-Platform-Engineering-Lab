@@ -1,0 +1,10 @@
+{
+  "legend": [
+    "the original volume the data was written to",
+    "the restored volume, created from the snapshot and carrying the same bytes"
+  ],
+  "marks": [
+    {"n": 1, "at": [535, 241], "arrow": "right"},
+    {"n": 2, "at": [534, 294], "arrow": "right"}
+  ]
+}

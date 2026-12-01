@@ -1,0 +1,11 @@
+{
+  "test": "restore a volume from a snapshot and prove the data is the same",
+  "snapshot": "snap-090265e2663cf3a7c",
+  "restored_volume": "vol-02c1b8c51c7024e95",
+  "availability_zone": "us-east-1f",
+  "payload_sha256_original": "5f3193a3b03394d6464848326c109a2fdf251c096d7e9500635ddfe523389983",
+  "payload_sha256_restored": "5f3193a3b03394d6464848326c109a2fdf251c096d7e9500635ddfe523389983",
+  "match": true,
+  "note": "A volume that mounts is not evidence. The 512 MiB payload hashes identically on the source and the restored volume, which is.",
+  "measured_at": "2026-12-01T22:21:22+00:00"
+}
