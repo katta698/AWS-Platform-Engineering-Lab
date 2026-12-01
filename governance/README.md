@@ -146,6 +146,25 @@ or organization management account, and say so in that week's briefing:
 The blog pipeline, the search indexer and the GitHub Actions deploy role stay
 in the management account and remain outside any SCP.
 
+## The DR target account, from week 31
+
+A third member account, `ent-wkld-dr-target`, exists so the disaster recovery
+week has somewhere to recover *to*: a different account in a different Region
+from the workload. Its root address is an alias on the usual mailbox, so root
+recovery and account closure stay possible, which matters because a snapshot
+locked in compliance mode can only be escaped by closing the account.
+
+| Piece | State |
+|---|---|
+| Account | Created and active |
+| `OrganizationAccountAccessRole` | Assumable from the management account |
+| Cost guardrail | Inherited from the root, verified by a refused 200 GiB volume |
+| Budget `dr-monthly-cost` | $20/month, alerts at 50%, 100% and forecast 100% |
+| Running resources | None |
+
+An account cannot be deleted, only closed, and a closed account remains for
+about 90 days before it disappears. Creating one is not a reversible step.
+
 ## Deploying in the sandbox from week 29
 
 Lab work moves to the `ent-wkld-dev-sandbox` account (Workloads-OU
