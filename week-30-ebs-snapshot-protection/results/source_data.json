@@ -1,0 +1,9 @@
+{
+  "volume_id": "vol-037dd392c59fd9d78",
+  "instance_id": "i-0c45cf9d096ce4f78",
+  "availability_zone": "us-east-1f",
+  "payload_sha256": "5f3193a3b03394d6464848326c109a2fdf251c096d7e9500635ddfe523389983",
+  "payload_bytes": 536870912,
+  "written_at": "2026-12-01T05:43:22Z",
+  "note": "The checksum is the restore proof. A restored volume that mounts is not evidence; a restored volume whose payload hashes the same is."
+}

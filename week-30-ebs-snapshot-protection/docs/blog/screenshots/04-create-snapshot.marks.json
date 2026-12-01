@@ -1,0 +1,14 @@
+{
+  "legend": [
+    "Resource type: one volume, not the whole instance",
+    "the volume to snapshot",
+    "encryption is inherited from the volume, never chosen here",
+    "create"
+  ],
+  "marks": [
+    {"n": 1, "at": [132, 291], "arrow": "right"},
+    {"n": 2, "at": [420, 405], "arrow": "right"},
+    {"n": 3, "at": [100, 672], "arrow": "right"},
+    {"n": 4, "at": [1311, 918], "arrow": "above"}
+  ]
+}

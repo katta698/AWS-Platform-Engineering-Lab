@@ -389,6 +389,28 @@ def self_test_quiet():
 
 
 
+def dismiss_cookie_consent(page):
+    """Clear the cookie banner before anything is clicked.
+
+    The banner is a modal overlay: every control behind it is present in the
+    DOM and reports fine to a locator, but a click on it is intercepted. The
+    click loop then exhausts its candidates and reports "could not click",
+    which reads as a wrong label and sends you looking at selectors. Best
+    effort; never fails a capture.
+    """
+    for root in [page] + list(page.frames):
+        for label in ("Accept all", "Accept", "Decline"):
+            try:
+                b = root.get_by_role("button", name=label, exact=True).first
+                if b.is_visible(timeout=800):
+                    b.click(timeout=2500)
+                    page.wait_for_timeout(700)
+                    return label
+            except Exception:
+                continue
+    return None
+
+
 def dismiss_console_announcements(page):
     """Close the console's own pop-ups before the shot.
 
@@ -1007,6 +1029,8 @@ def capture(url: str, output_path: Path, wait_selector: str | None, wait_ms: int
         # clicks, none of which has a hash you can navigate to directly.
         # Added 2026-10-15 for Week 23 rather than substituting a typeset card
         # for a console view that was genuinely reachable, just not in one hop.
+        if click_texts:
+            dismiss_cookie_consent(page)
         for click_text in (click_texts or []):
             # Try the tab role FIRST, then a link, then raw text. Plain text
             # matching is last because console side-nav items frequently reuse
@@ -1040,14 +1064,27 @@ def capture(url: str, output_path: Path, wait_selector: str | None, wait_ms: int
             # Access" by relaxed text and captured the Verified Access splash
             # page, while the exact tab named "Access" sat unexamined in the
             # iframe. Try the strictest strategy everywhere first.
-            strategies = (
-                lambda r: r.get_by_role("tab", name=click_text, exact=True),
-                lambda r: r.get_by_role("link", name=click_text, exact=True),
-                lambda r: r.get_by_text(click_text, exact=True),
-                lambda r: r.get_by_role("link", name=click_text, exact=False),
-                lambda r: r.locator("a", has_text=click_text),
-                lambda r: r.get_by_text(click_text, exact=False),
-            )
+            # "button:Save" clicks the BUTTON named Save, never the heading or
+            # breadcrumb that happens to carry the same words. A console wizard
+            # usually repeats its action name three times -- breadcrumb, page
+            # title, submit button -- and the relaxed text strategies below
+            # match the first of those, which submits nothing and captures a
+            # form that looks filled in but was never sent.
+            if click_text.startswith("button:"):
+                click_text = click_text[len("button:"):]
+                strategies = (
+                    lambda r: r.get_by_role("button", name=click_text, exact=True),
+                    lambda r: r.locator("button", has_text=click_text),
+                )
+            else:
+                strategies = (
+                    lambda r: r.get_by_role("tab", name=click_text, exact=True),
+                    lambda r: r.get_by_role("link", name=click_text, exact=True),
+                    lambda r: r.get_by_text(click_text, exact=True),
+                    lambda r: r.get_by_role("link", name=click_text, exact=False),
+                    lambda r: r.locator("a", has_text=click_text),
+                    lambda r: r.get_by_text(click_text, exact=False),
+                )
             candidates = []
             for make in strategies:
                 for root in roots:
