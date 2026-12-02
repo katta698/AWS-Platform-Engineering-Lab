@@ -3,8 +3,8 @@
 **What you build:** one encrypted `gp3` volume with a known payload on it, a
 snapshot of that volume, and then every control AWS offers for keeping a
 snapshot alive — a lifecycle policy, a Recycle Bin retention rule, a
-governance lock and a compliance lock — applied by hand in the console and
-tested by actually pressing Delete.
+governance lock and a compliance lock — configured in the console and tested
+by pressing Delete.
 
 | | |
 |---|---|
@@ -33,10 +33,9 @@ different outcomes:
 And the restore proved itself the only way a restore can: the 512 MiB payload
 hashed to `5f3193a3…89983` on the original volume and on the restored one.
 
-**Everything below is done in the AWS console.** Terraform builds the volume,
-the instance and the roles, because a reader can run that unchanged. Every
-control is clicked, because the thing worth seeing is what the screen says at
-the moment you commit to it.
+Terraform builds the volume, the instance and the roles. Every step after that
+is a console step, and each one names the figure of the screen you will be
+looking at.
 
 ---
 
@@ -76,11 +75,9 @@ terraform apply
 Eleven resources: the volume, the instance that writes to it, an egress-only
 security group, two IAM roles, and the lifecycle policy.
 
-The lifecycle policy is declared here rather than clicked, unlike everything
-else in this lab. It is infrastructure — it has a role, a schedule and a
-retention count, and it belongs in the same place as the volume it targets.
-Figure `06` shows the console wizard with the same settings marked, which is
-what a reader follows.
+The lifecycle policy is declared here rather than clicked: it has a role, a
+schedule and a retention count, which belong in the same place as the volume
+it targets. Figure `06` shows the console wizard carrying the same settings.
 
 **Check:** figures `01-hcp-runs.png` and `02-hcp-variables.png`. The volume
 reports `in-use` in the console (`03-volume-ready.png`), attached at
@@ -104,7 +101,7 @@ Keep that checksum. It is the only thing that will prove the restore in step
 **Check:** `sha256sum` returns a hash, and `df -h /data` shows the volume
 mounted.
 
-## 5. Take a snapshot, by hand
+## 5. Take a snapshot
 
 **EC2 → Volumes → select the volume → Actions → Create snapshot.**
 
@@ -112,16 +109,15 @@ mounted.
 `05-snapshot-completed.png` (100%, with its size). Note that the snapshot
 inherits the volume's encryption without being asked.
 
-## 6. See the lifecycle policy the console way
+## 6. The lifecycle policy, in the console
 
 **EC2 → Lifecycle Manager → Create lifecycle policy.** Walk the wizard as far
 as the review page to see every setting: the target tag, the schedule, the
 retention count and the execution role.
 
-The policy that actually runs in this lab is the Terraform one from step 3.
-The wizard is here because the settings are the lesson: **the policy selects
-volumes by tag**, so an untagged volume is not backed up and nothing anywhere
-tells you so.
+The policy that runs here is the Terraform one from step 3. What the wizard
+shows is the setting that matters: **the policy selects volumes by tag**, so
+an untagged volume is not backed up and nothing anywhere tells you so.
 
 **Check:** figures `06-dlm-policy-create.png` and
 `07-dlm-policy-enabled.png`. The policy reports `ENABLED` with its execution
@@ -129,8 +125,8 @@ role.
 
 ## 7. Delete a snapshot with nothing in place
 
-> **This step must come before step 8.** Create the retention rule first and
-> this delete is caught, and the thing worth seeing never happens.
+> **This step must come before step 8.** With a retention rule already in
+> place this delete is caught, and the unprotected case cannot be reproduced.
 
 **EC2 → Snapshots → select a snapshot → Actions → Delete snapshot.** Type
 `delete` to confirm.

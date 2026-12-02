@@ -18,8 +18,9 @@ could not answer. Teardown and cost are console figures, not terminal ones —
 an earlier draft had them as terminals for no better reason than that
 terminals are easier to capture.
 
-That makes this a long plan. The published post takes 4-7 figures; the rest
-belong to the lab guide, which is the runbook a reader follows.
+That makes this a long plan, and the post carries all of it. A console-first
+lab is only as useful as the screens it shows, so every figure below appears
+in the published post as well as in the lab guide.
 
 | # | File | Section | What it shows | Source | Post? |
 |---|------|---------|---------------|--------|-------|
