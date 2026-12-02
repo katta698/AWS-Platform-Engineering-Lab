@@ -1,0 +1,12 @@
+{
+  "legend": [
+    "the instance the lab ran on, the largest single line",
+    "the public IPv4 address on that instance",
+    "every EBS volume and snapshot in the lab, which is what the week was about"
+  ],
+  "marks": [
+    {"n": 1, "at": [600, 501], "arrow": "left"},
+    {"n": 2, "at": [600, 539], "arrow": "left"},
+    {"n": 3, "at": [600, 577], "arrow": "left"}
+  ]
+}

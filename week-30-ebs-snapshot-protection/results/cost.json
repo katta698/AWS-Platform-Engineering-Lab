@@ -1,0 +1,18 @@
+{
+  "test": "read the lab's cost from the bill, not a rate card",
+  "source": "AWS Cost Explorer, sandbox linked account, daily granularity grouped by service",
+  "period": "2026-12-01 to 2026-12-02",
+  "read_at": ["2026-12-02T08:29-06:00", "2026-12-02T10:30-06:00", "2026-12-02T14:32-06:00"],
+  "stable_across_last_two_readings": true,
+  "still_flagged_estimated": true,
+  "lines_usd": {
+    "ec2_compute_t3_micro": 0.1989,
+    "public_ipv4_address": 0.0956,
+    "ebs_volumes_and_snapshots": 0.0363,
+    "aws_config": 0.0330,
+    "tax": 0.0200
+  },
+  "total_usd": 0.3838,
+  "console_rounded_total_usd": 0.38,
+  "note": "The subject of the lab -- every volume, every snapshot, the restore, the Recycle Bin and the locks -- is the 0.0363 line. The public IPv4 address on the instance cost more than twice that. The Config line comes from a recorder left in the account by an unrelated project, scoped to EC2 instances and volumes; it billed 0.0000 on each of the seven days before this lab ran."
+}

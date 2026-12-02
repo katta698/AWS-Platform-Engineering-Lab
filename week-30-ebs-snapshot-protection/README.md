@@ -8,7 +8,7 @@ by pressing Delete.
 
 | | |
 |---|---|
-| **Cost** | COST_PENDING |
+| **Cost** | **$0.38 measured** (instance $0.20, public IPv4 $0.10, EBS and snapshots $0.04, Config $0.03, tax $0.02) |
 | **Provisioning** | Terraform ≥ 1.10, HCP workspace `week-30-dev`, sandbox account |
 | **Region** | us-east-1 |
 
@@ -285,9 +285,30 @@ all empty, read in the console rather than taken from the destroy output.
 
 ## Cost
 
-COST_PENDING
+**$0.38 measured**, read from Cost Explorer on 2026-12-02 once both usage
+days had stopped moving.
 
-Two costs here are easy to miss, and neither is a line item:
+![Cost Explorer, 1-2 December, grouped by service](docs/blog/screenshots/20-cost.png)
+
+| Line | Cost |
+|---|---|
+| `t3.micro` instance | $0.20 |
+| Public IPv4 address on it | $0.10 |
+| **Every EBS volume and snapshot in the lab** | **$0.04** |
+| AWS Config | $0.03 |
+| Tax | $0.02 |
+
+The subject of the lab cost four cents. The public IPv4 address attached to
+the instance cost two and a half times more, and appears on none of the
+screens above.
+
+The Config line came from a configuration recorder left in this account by an
+unrelated project, scoped to `AWS::EC2::Instance` and `AWS::EC2::Volume`. It
+billed nothing for the seven days before this lab ran, because the account
+held none of either. Check your own account for one before you attribute a
+week's cost.
+
+Two further costs are easy to miss, and neither is a line item:
 
 - **Snapshots in the Recycle Bin bill at the normal snapshot rate** for the
   whole retention period, and nothing takes them out early. A thirty-day rule
