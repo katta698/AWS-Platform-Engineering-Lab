@@ -33,7 +33,6 @@ in the published post as well as in the lab guide.
 | 07 | `07-dlm-policy-enabled.png` | Implementation | The policy ENABLED, with its execution role | **Console** | |
 | 08 | `08-delete-no-rule.png` | Validation | **The week.** A snapshot deleted while no retention rule exists, and the confirmation that offers no undo | **Console** | ✅ |
 | 09 | `09-rbin-rule-create.png` | Validation | Recycle Bin, a retention rule being created | **Console** | |
-| 10 | `10-rbin-rule-list.png` | Validation | The rule active, and what it applies to | **Console** | |
 | 11 | `11-rbin-holds-snapshot.png` | Validation | The same delete with a rule: the snapshot sitting in the Recycle Bin, still billing | **Console** | ✅ |
 | 12 | `12-rbin-recover.png` | Validation | Recovering it, and the snapshot back in the list | **Console** | |
 | 13 | `13-lock-governance.png` | Validation | Manage snapshot lock, governance mode | **Console** | |
@@ -81,3 +80,12 @@ guide says why.
 The console runs as the management account by default. Every console figure
 here needs a session in the **sandbox**, so capture them through a role
 switch, not the default session.
+
+## Slot 10, withdrawn
+
+The capture taken for it is the Recycle Bin landing page, not the rules
+list: with the rule created the console still answered on the splash, and
+that was not noticed until the figure was read beside its caption. The
+environment was gone by then, so the slot is withdrawn rather than
+recaptured. Figure 09 shows the rule being created and figure 11 shows it
+catching a delete, which is what the slot was for.

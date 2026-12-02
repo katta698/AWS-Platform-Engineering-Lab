@@ -51,11 +51,6 @@ into a single reference document.
 - **Why:** the safety net being switched on, after the fact, which is the only order a reader can learn from.
 - **Worth knowing:** the rule is Region-scoped, and the retention period is chosen once for everything it will ever catch.
 
-## 10 — The rule active
-- **What:** the rule in the list, and what it applies to.
-- **Why:** confirms the rule is live before the second delete.
-- **Worth knowing:** AWS says the *first* rule for a resource type in a Region is eventually consistent and may not start retaining immediately.
-
 ## 11 — The same delete, caught
 - **What:** the snapshot sitting in the Recycle Bin with its exit time.
 - **Why:** identical console action to figure 08. The only difference is that a rule existed first.

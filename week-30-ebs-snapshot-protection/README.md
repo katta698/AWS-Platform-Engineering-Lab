@@ -163,12 +163,10 @@ snapshots, retention period 1 day, applying to all snapshots in the Region.
 Two things to notice on the form: the rule is **Region-scoped**, and the
 retention period is chosen once for everything it will ever catch.
 
-**Check:** figures `09-rbin-rule-create.png` and `10-rbin-rule-list.png`. The
-rule shows as available.
+**Check:** figure `09-rbin-rule-create.png`, and the rule listed as
+available under Retention rules.
 
 ![Creating the retention rule: note the minimum and maximum period](docs/blog/screenshots/09-rbin-rule-create.png)
-
-![The rule active, scoped to this Region](docs/blog/screenshots/10-rbin-rule-list.png)
 
 > AWS notes that the *first* retention rule for a resource type in a Region
 > is eventually consistent and may not start retaining immediately.
