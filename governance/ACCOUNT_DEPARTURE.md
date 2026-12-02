@@ -1,9 +1,9 @@
-# Account departure guardrail — drafted, not attached
+# Account departure guardrail
 
-    Policy   AccountDeparture-DenyLeaveAndClose   (not created)
-    Target   r-yc12  (organization root)  -- proposed
+    Policy   AccountDeparture-DenyLeaveAndClose  (p-10d2h2o9)
+    Target   r-yc12  (organization root)
     Source   governance/scp-account-departure.json
-    Status   DRAFT, awaiting review. Nothing has been created or attached.
+    Status   Attached 2026-12-02. Stored content read back and matches the file.
 
 ## Why this exists
 
@@ -71,11 +71,28 @@ to change, different review cadence — and the cost guardrail is already long
 enough that adding an unrelated statement to it makes both harder to read.
 SCP size limits also apply per policy, so splitting buys headroom.
 
-## To attach it, after review
+## How this one was verified, and what was not tested
 
-1. Create the policy from `scp-account-departure.json` and name it
-   `AccountDeparture-DenyLeaveAndClose`.
-2. Attach it to the organization root, `r-yc12`.
-3. Verify it took effect by calling `organizations:LeaveOrganization` from a
-   member account and confirming the explicit deny. An attached policy and an
-   effective policy are different claims — test it, do not read it.
+The policy was created and attached to the root, then read back from AWS and
+compared against this repository's copy: the stored content matches, so
+nothing was truncated or silently altered on the way in.
+
+**The end-to-end test was deliberately not run.** Step 3 of the original
+draft said to call `organizations:LeaveOrganization` from a member account
+and confirm the deny. That instruction was wrong to write down: if the policy
+did *not* work, the call would succeed, and the sandbox account would leave
+the organization — losing the cost guardrail, dropping out of consolidated
+billing, and needing member-account root credentials to be invited back.
+A verification whose failure mode is the disaster it is meant to prevent is
+not a verification.
+
+Both denied actions are destructive, so there is no safe end-to-end test of
+this policy. What can be checked without risk, and was:
+
+- the policy exists and its stored content matches the source file
+- it is attached to `r-yc12`, the organization root, so every current and
+  future account inherits it
+- the root still carries `FullAWSAccess`, so nothing else was displaced
+
+If this ever needs a real test, do it with a throwaway member account created
+for the purpose, never with one holding work.
