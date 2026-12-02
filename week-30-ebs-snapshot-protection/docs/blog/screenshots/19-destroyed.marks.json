@@ -1,0 +1,12 @@
+{
+  "legend": [
+    "no snapshots left in the Region",
+    "no volumes left in the Region",
+    "no retention rules: the account is back to the unprotected default"
+  ],
+  "marks": [
+    {"n": 1, "at": [965, 251], "arrow": "right"},
+    {"n": 2, "at": [955, 471], "arrow": "right"},
+    {"n": 3, "at": [1000, 690], "arrow": "right"}
+  ]
+}

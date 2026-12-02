@@ -1,0 +1,21 @@
+{
+  "test": "tear the lab down in an order that does not cost an extra day",
+  "order": [
+    "deleted the Recycle Bin retention rule first, so the snapshots would not be caught by it",
+    "unlocked the governance-locked snapshot",
+    "deleted both snapshots",
+    "deleted the restored volume, which Terraform did not know about",
+    "terraform destroy, 11 resources"
+  ],
+  "verified_empty": {
+    "snapshots": 0,
+    "volumes": 0,
+    "running_instances": 0,
+    "recycle_bin_rules": 0,
+    "snapshots_in_recycle_bin": 0,
+    "dlm_policies": 0,
+    "locked_snapshots": 0
+  },
+  "note": "Asked of the API after the destroy, not read from the destroy output, and read while signed in to the lab account. Deleting the snapshots before the retention rule would have put both in the Recycle Bin for a further day with no way to empty it.",
+  "measured_at": "2026-12-02T00:52:00+00:00"
+}

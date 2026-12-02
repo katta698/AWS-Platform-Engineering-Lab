@@ -12,7 +12,7 @@ by pressing Delete.
 | **Provisioning** | Terraform ≥ 1.10, HCP workspace `week-30-dev`, sandbox account |
 | **Region** | us-east-1 |
 
-> **Status:** built and measured 2026-12-01.
+> **Status:** built and measured 2026-12-01, destroyed and verified 2026-12-01.
 
 Delete a photo on a phone and it waits thirty days in a folder you did not
 have to set up. Delete an EBS snapshot and, unless a Recycle Bin retention
@@ -282,6 +282,8 @@ be emptied out.
 
 **Check:** figure `19-destroyed.png` — snapshots, volumes and the Recycle Bin
 all empty, read in the console rather than taken from the destroy output.
+
+![Snapshots, volumes and retention rules: all empty](docs/blog/screenshots/19-destroyed.png)
 
 ## Cost
 
