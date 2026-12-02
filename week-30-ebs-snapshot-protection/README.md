@@ -83,6 +83,12 @@ it targets. Figure `06` shows the console wizard carrying the same settings.
 reports `in-use` in the console (`03-volume-ready.png`), attached at
 `/dev/sdf`.
 
+![The HCP run: eleven resources into the sandbox account](docs/blog/screenshots/01-hcp-runs.png)
+
+![Workspace variables: dynamic credentials, no stored keys](docs/blog/screenshots/02-hcp-variables.png)
+
+![The gp3 volume in use, attached to the instance](docs/blog/screenshots/03-volume-ready.png)
+
 ## 4. Write something worth protecting
 
 Connect to the instance with Session Manager, then:
@@ -109,6 +115,10 @@ mounted.
 `05-snapshot-completed.png` (100%, with its size). Note that the snapshot
 inherits the volume's encryption without being asked.
 
+![Create snapshot: the whole form, before confirming](docs/blog/screenshots/04-create-snapshot.png)
+
+![The snapshot completed, with its size](docs/blog/screenshots/05-snapshot-completed.png)
+
 ## 6. The lifecycle policy, in the console
 
 **EC2 → Lifecycle Manager → Create lifecycle policy.** Walk the wizard as far
@@ -122,6 +132,10 @@ an untagged volume is not backed up and nothing anywhere tells you so.
 **Check:** figures `06-dlm-policy-create.png` and
 `07-dlm-policy-enabled.png`. The policy reports `ENABLED` with its execution
 role.
+
+![The lifecycle policy wizard: target tag, schedule, retention](docs/blog/screenshots/06-dlm-policy-create.png)
+
+![The policy enabled, with its execution role](docs/blog/screenshots/07-dlm-policy-enabled.png)
 
 ## 7. Delete a snapshot with nothing in place
 
@@ -139,6 +153,8 @@ snapshots list and absent from the Recycle Bin — `aws ec2
 list-snapshots-in-recycle-bin --region us-east-1` returns nothing. Recorded in
 `results/test_delete_no_rule.json`.
 
+![Delete with no retention rule: type delete to confirm, and no way back](docs/blog/screenshots/08-delete-no-rule.png)
+
 ## 8. Create a Recycle Bin retention rule
 
 **Recycle Bin → Retention rules → Create retention rule.** Resource type EBS
@@ -149,6 +165,10 @@ retention period is chosen once for everything it will ever catch.
 
 **Check:** figures `09-rbin-rule-create.png` and `10-rbin-rule-list.png`. The
 rule shows as available.
+
+![Creating the retention rule: note the minimum and maximum period](docs/blog/screenshots/09-rbin-rule-create.png)
+
+![The rule active, scoped to this Region](docs/blog/screenshots/10-rbin-rule-list.png)
 
 > AWS notes that the *first* retention rule for a resource type in a Region
 > is eventually consistent and may not start retaining immediately.
@@ -165,6 +185,8 @@ billing at the normal snapshot rate the whole time, and there is no action
 anywhere that takes it out early. Recorded in
 `results/test_delete_with_rule.json`.
 
+![The same delete, caught: the snapshot in the Recycle Bin with its exit time](docs/blog/screenshots/11-rbin-holds-snapshot.png)
+
 ## 10. Recover it
 
 **Recycle Bin → select the resource → Recover.** The confirmation button is
@@ -172,6 +194,8 @@ labelled **Recover resources**.
 
 **Check:** figure `12-rbin-recover.png`. The snapshot is back in the EC2
 snapshots list, `completed`, and usable exactly as before.
+
+![Recovered, and back in the snapshots list](docs/blog/screenshots/12-rbin-recover.png)
 
 ## 11. Lock it, and try to delete it
 
@@ -183,6 +207,10 @@ Then attempt the delete from step 7 again.
 **Check:** figures `13-lock-governance.png` and `14-delete-refused.png`. The
 console still offers the Delete button, and the attempt comes back with "The
 snapshot is locked". The lock stops the action, not the attempt.
+
+![Manage snapshot lock, governance mode](docs/blog/screenshots/13-lock-governance.png)
+
+![The console refusing to delete a locked snapshot](docs/blog/screenshots/14-delete-refused.png)
 
 ## 12. Look at compliance mode, and stop there
 
@@ -199,6 +227,8 @@ expires is to close the associated AWS account."
 period and the acknowledgement visible. Configured, photographed, not
 committed to.
 
+![Compliance mode: the cooling-off period and the acknowledgement](docs/blog/screenshots/15-lock-compliance.png)
+
 ## 13. Restore a volume, and prove the data
 
 **EC2 → Snapshots → select → Actions → Create volume from snapshot.** Same
@@ -210,6 +240,10 @@ hash matches the one from step 4 — `5f3193a3…89983` in this lab's run,
 recorded in `results/test_restore.json`. A volume that mounts is not evidence.
 A volume whose payload hashes the same is.
 
+![Create volume from snapshot](docs/blog/screenshots/16-restore-volume.png)
+
+![The restored volume attached, and the matching checksum](docs/blog/screenshots/17-restored-data.png)
+
 ## 14. The one thing the console cannot do
 
 The lock form offers whole days and states "Min: 1 Day". The API takes a
@@ -220,6 +254,8 @@ bash docs/blog/terminal/18-lock-expiry.sh
 ```
 
 **Check:** figure `18-lock-expiry-cli.png`.
+
+![A lock shorter than a day, refused by the API](docs/blog/screenshots/18-lock-expiry-cli.png)
 
 ```
 An error occurred (InvalidRequest) when calling the LockSnapshot operation:
