@@ -7,7 +7,7 @@
 
 ---
 
-## Roadmap — 52 weeks planned
+## Roadmap — 55 weeks planned
 
 ### Phase 1 — Self-Service Platforms (Weeks 1–9)
 
@@ -49,48 +49,50 @@
 | Week 24 | [Chaos engineering with AWS FIS](week-24-chaos-engineering-fis) | FIS fault injection against ECS Fargate, CloudWatch alarms as stop conditions, and the discovery that a stop condition's alarm could not reach ALARM for the fault it guarded | ✅ Complete |
 | Week 25 | [The neighbour that starved checkout](week-25-serverless-microservices) | Three Lambda functions sharing one Regional concurrency pool; checkout served 5.4% of requests unreserved and 99.5% with a reservation of 50 | ✅ Complete |
 
-### Phase 4 — Data & Database (Weeks 26–33)
+### Phase 4 — Data & Database (Weeks 26–35)
 
 | Week | Project | Key AWS Services | Status |
 |------|---------|-----------------|--------|
 | Week 26 | [Tenant isolation on DynamoDB](week-26-dynamodb-tenant-isolation) | One pooled table, `dynamodb:LeadingKeys` isolation, and a DAX cluster in front — the same cross-tenant read refused directly and served through the cache | ✅ Complete |
 | Week 27 | [What a cache actually costs](week-27-elasticache-valkey) | ElastiCache Serverless for Valkey; 20,000 identical requests billed 20,803 to 2,000,960 ECPUs depending only on value size | ✅ Complete |
-| Week 28 | [A failover that has actually been run](week-28-rds-multi-region-failover) | Postgres primary in us-east-1, cross-region replica in us-west-2, and the failover runbook declared as an ARC Region switch plan — promotion timed against the clock | 🔨 In progress |
-| Week 29 | [Complete is not correct](week-29-dms-migration-validation) | MySQL to PostgreSQL through DMS with data validation on — what the task reports moved, against what still matches | 🔨 In progress |
-| Week 30 | Redshift Data Warehouse | Redshift Serverless, data sharing, Spectrum, RA3 | 📅 Planned |
-| Week 31 | Lake Formation + Data Catalog | Lake Formation, Glue, fine-grained access, self-service data lake | 📅 Planned |
-| Week 32 | Kinesis Data Streaming Platform | Kinesis, Firehose, Lambda consumer, S3 sink | 📅 Planned |
-| Week 33 | MSK Managed Kafka | MSK, consumer groups, Schema Registry, event streaming | 📅 Planned |
+| Week 28 | [A failover that has actually been run](week-28-rds-multi-region-failover) | Postgres primary in us-east-1, cross-region replica in us-west-2, and the failover runbook declared as an ARC Region switch plan — promotion timed against the clock | ✅ Complete |
+| Week 29 | [Complete is not correct](week-29-dms-migration-validation) | MySQL to PostgreSQL through DMS with data validation on — what the task reports moved, against what still matches | ✅ Complete |
+| Week 30 | [What actually protects a snapshot](week-30-ebs-snapshot-protection) | EBS snapshots, Recycle Bin retention rules, snapshot lock in governance and compliance mode, Data Lifecycle Manager — one delete pressed four times, four outcomes | ✅ Complete |
+| Week 31 | Clone or restore | EBS Volume Clones against a snapshot restore: time to genuinely usable, and the Availability Zone field that only one of the two forms has | 📅 Planned |
+| Week 32 | Redshift Data Warehouse | Redshift Serverless, data sharing, Spectrum, RA3 | 📅 Planned |
+| Week 33 | Lake Formation + Data Catalog | Lake Formation, Glue, fine-grained access, self-service data lake | 📅 Planned |
+| Week 34 | Kinesis Data Streaming Platform | Kinesis, Firehose, Lambda consumer, S3 sink | 📅 Planned |
+| Week 35 | MSK Managed Kafka | MSK, consumer groups, Schema Registry, event streaming | 📅 Planned |
 
-### Phase 5 — Networking & Multi-Account (Weeks 34–41)
-
-| Week | Project | Key AWS Services | Status |
-|------|---------|-----------------|--------|
-| Week 34 | Transit Gateway Hub-Spoke | Transit Gateway, route tables, shared services VPC | 📅 Planned |
-| Week 35 | PrivateLink + Endpoint Services | PrivateLink, cross-account access, private SaaS exposure | 📅 Planned |
-| Week 36 | Route 53 DNS Automation | Route 53, intelligent routing, health checks, private zones | 📅 Planned |
-| Week 37 | Network Firewall + Centralised Egress | Network Firewall, inspection VPC, stateful rules, domain filtering | 📅 Planned |
-| Week 38 | Global Accelerator | Global Accelerator, anycast, latency-based routing | 📅 Planned |
-| Week 39 | Multi-Region Active-Active | Route 53 health checks, global resilience, data replication | 📅 Planned |
-| Week 40 | Disaster Recovery Automation | Elastic DR, RTO/RPO automation, failover runbooks | 📅 Planned |
-| Week 41 | AWS Backup at Enterprise Scale | AWS Backup, cross-region, compliance reports | 📅 Planned |
-
-### Phase 6 — AI, FinOps & Capstone (Weeks 42–53)
+### Phase 5 — Networking & Multi-Account (Weeks 36–43)
 
 | Week | Project | Key AWS Services | Status |
 |------|---------|-----------------|--------|
-| Week 42 | Agentic Self-Service with Bedrock AgentCore | Bedrock AgentCore runtime, tool use, natural language infra requests, guardrails | 📅 Planned |
-| Week 43 | SageMaker ML Pipeline | SageMaker, model registry, endpoint automation, CI/CD | 📅 Planned |
-| Week 44 | FinOps Intelligence Dashboard | Cost Intelligence Dashboard, showback, chargeback, tagging | 📅 Planned |
-| Week 45 | Well-Architected Review Automation | WA Tool API, automated checks, remediation tracking | 📅 Planned |
-| Week 46 | Service Control Policies at Scale | SCPs, guardrails, permission boundaries, deny-list patterns | 📅 Planned |
-| Week 47 | Private CA + Certificate Automation | ACM Private CA, internal PKI, auto-renewal pipeline | 📅 Planned |
-| Week 48 | CodePipeline Enterprise CI/CD | Multi-stage pipeline, approval gates, cross-account deploy | 📅 Planned |
-| Week 49 | CloudFormation StackSets | Multi-account/multi-region baseline, drift detection | 📅 Planned |
-| Week 50 | Internal Developer Portal | Backstage on ECS, service catalog, tech radar, TechDocs | 📅 Planned |
-| Week 51 | Step Functions Express Workflows | High-volume event processing, saga pattern, compensations | 📅 Planned |
-| Week 52 | Platform Reliability Engineering | SLOs, error budgets, agent-assisted incident response end to end | 📅 Planned |
-| Week 53 | Capstone: Full Cloud Platform | Everything integrated — self-service, GitOps, AI, FinOps, DR | 📅 Planned |
+| Week 36 | Transit Gateway Hub-Spoke | Transit Gateway, route tables, shared services VPC | 📅 Planned |
+| Week 37 | PrivateLink + Endpoint Services | PrivateLink, cross-account access, private SaaS exposure | 📅 Planned |
+| Week 38 | Route 53 DNS Automation | Route 53, intelligent routing, health checks, private zones | 📅 Planned |
+| Week 39 | Network Firewall + Centralised Egress | Network Firewall, inspection VPC, stateful rules, domain filtering | 📅 Planned |
+| Week 40 | Global Accelerator | Global Accelerator, anycast, latency-based routing | 📅 Planned |
+| Week 41 | Multi-Region Active-Active | Route 53 health checks, global resilience, data replication | 📅 Planned |
+| Week 42 | Disaster Recovery Automation | Elastic DR, RTO/RPO automation, failover runbooks — also the home for EBS Multi-AZ volume failover, which needs a recovery frame rather than a week of its own | 📅 Planned |
+| Week 43 | AWS Backup at Enterprise Scale | AWS Backup, cross-region, compliance reports — picks up the EBS copies that cross a boundary: time-based cross-Region snapshot copy, and cross-account clone through RAM | 📅 Planned |
+
+### Phase 6 — AI, FinOps & Capstone (Weeks 44–55)
+
+| Week | Project | Key AWS Services | Status |
+|------|---------|-----------------|--------|
+| Week 44 | Agentic Self-Service with Bedrock AgentCore | Bedrock AgentCore runtime, tool use, natural language infra requests, guardrails | 📅 Planned |
+| Week 45 | SageMaker ML Pipeline | SageMaker, model registry, endpoint automation, CI/CD | 📅 Planned |
+| Week 46 | FinOps Intelligence Dashboard | Cost Intelligence Dashboard, showback, chargeback, tagging | 📅 Planned |
+| Week 47 | Well-Architected Review Automation | WA Tool API, automated checks, remediation tracking | 📅 Planned |
+| Week 48 | Service Control Policies at Scale | SCPs, guardrails, permission boundaries, deny-list patterns | 📅 Planned |
+| Week 49 | Private CA + Certificate Automation | ACM Private CA, internal PKI, auto-renewal pipeline | 📅 Planned |
+| Week 50 | CodePipeline Enterprise CI/CD | Multi-stage pipeline, approval gates, cross-account deploy | 📅 Planned |
+| Week 51 | CloudFormation StackSets | Multi-account/multi-region baseline, drift detection | 📅 Planned |
+| Week 52 | Internal Developer Portal | Backstage on ECS, service catalog, tech radar, TechDocs | 📅 Planned |
+| Week 53 | Step Functions Express Workflows | High-volume event processing, saga pattern, compensations | 📅 Planned |
+| Week 54 | Platform Reliability Engineering | SLOs, error budgets, agent-assisted incident response end to end | 📅 Planned |
+| Week 55 | Capstone: Full Cloud Platform | Everything integrated — self-service, GitOps, AI, FinOps, DR | 📅 Planned |
 
 ## Beyond week 52 — optional, not committed
 
@@ -111,10 +113,10 @@ against live AWS documentation and the real account, in each week's Pre-Build Br
 
 | Week | Project | Key AWS Services |
 |------|---------|-----------------|
-| Week 54 | Secrets Rotation at Scale | Secrets Manager, cross-account rotation, rotation orchestration, break-glass access |
-| Week 55 | Lambda Power Tuning + Optimisation | Memory tuning, cold start reduction, provisioned concurrency, ARM migration |
+| Week 56 | Secrets Rotation at Scale | Secrets Manager, cross-account rotation, rotation orchestration, break-glass access |
+| Week 57 | Lambda Power Tuning + Optimisation | Memory tuning, cold start reduction, provisioned concurrency, ARM migration |
 
-### Candidate themes for Weeks 56+
+### Candidate themes for Weeks 58+
 
 | Theme | Candidate topics |
 |---|---|
