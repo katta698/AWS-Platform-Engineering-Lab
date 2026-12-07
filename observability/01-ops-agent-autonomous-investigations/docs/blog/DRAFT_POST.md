@@ -50,10 +50,9 @@ Getting the fault to happen at all was its own lesson. My first DynamoDB throttl
 
 ## Architecture
 
-> **Architecture.** Lambda fails -> CloudWatch alarm -> EventBridge + bridge Lambda -> agent space.
-> The agent reads CloudWatch, CloudTrail and Datadog; writes to ServiceNow and Teams.
-> A directed action runs only behind an approval gate that CloudTrail attributes.
-> *(Renders as an inline SVG on the site.)*
+![Architecture](https://raw.githubusercontent.com/katta698/AWS-Platform-Engineering-Lab/observability-01-ops-agent/observability/01-ops-agent-autonomous-investigations/docs/blog/architecture.svg)
+
+***1–5** the trigger path: a failing function fills the dead-letter queue, the alarm fires, and a bridge Lambda turns it into an incident the agent will accept. **6** the agent reads two independent sources and cross-checks them. **7** it writes the incident and the RCA itself. **8–9** a directed action runs only after a named human approves it, and CloudTrail records that person rather than a role. **Step 7 is the only one that ever executed against anything outside AWS, and no step ever changed infrastructure.***
 
 Three accounts: a hub holding the agent space, and two spokes carrying the workload and the IAM roles the agent assumes. The roles are the load-bearing part. `sts:AssumeRole` alone is not enough — omit `sts:SetSourceIdentity` and attribution dies silently, which defeats the entire point of the approval gate.
 
