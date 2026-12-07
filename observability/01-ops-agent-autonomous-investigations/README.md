@@ -51,7 +51,7 @@ Deploying cost nothing; running the agent cost everything. **Cost Explorer takes
 roughly 24 hours to settle** — one day read $12.71 six hours in and settled at
 $16.65. Treat any same-day figure as a floor.
 
-At 500+ accounts the agent is the only meter that matters, which makes the
+At hundreds of accounts the agent is the only meter that matters, which makes the
 EventBridge event pattern a cost control, not just a noise control.
 
 ## Layout

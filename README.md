@@ -33,7 +33,7 @@
 | [Week 13](./week-13-waf-shield-protection) | WAF + Shield Standard | WAF Web ACL (both scopes), Rate Limiting, Anti-DDoS Managed Rules, CloudFront, API Gateway | ✅ Complete |
 | [Week 14](./week-14-vpc-flow-logs-intelligence) | VPC Flow Logs + Network Intelligence | Flow Logs (record v11), S3 Parquet, Glue partition projection, Athena, Lambda, CloudWatch anomaly detection | ✅ Complete |
 | [Week 15](./week-15-cloudtrail-audit-forensics) | CloudTrail Org Trail + Audit Forensics | CloudTrail organization trail, S3, Glue five-key partition projection, Athena, Lambda, static-threshold alarms (replaces CloudTrail Lake — closed to new customers 2026-05-31) | ✅ Complete |
-| [Week 16](./week-16-devops-agent-investigations) | AWS DevOps Agent — Investigations, Graded | AWS DevOps Agent (agent space + associations) via the `awscc` provider, ServiceNow OAuth `client_credentials`, Lambda, EventBridge, SSM, S3, CloudWatch alarm, graded against Week 15's CloudTrail trail (planned as *Health Event Triage*; became an evaluation of whether the agent's conclusions can be trusted) | ✅ Complete |
+| [Week 16](./week-16-devops-agent-investigations) | AWS Ops Agent — Investigations, Graded | AWS Ops Agent (agent space + associations) via the `awscc` provider, ServiceNow OAuth `client_credentials`, Lambda, EventBridge, SSM, S3, CloudWatch alarm, graded against Week 15's CloudTrail trail (planned as *Health Event Triage*; became an evaluation of whether the agent's conclusions can be trusted) | ✅ Complete |
 | [Week 17](./week-17-mcp-platform-ops) | MCP Server for Platform Operations | MCP server over **live** AWS control-plane state (Cost Explorer, Resource Groups Tagging, CloudWatch) on Lambda + Function URL with SigV4, DynamoDB TTL cache, read-only per-tool IAM (planned over Weeks 10–16's stored data; that data was destroyed on 2026-08-30, so the source changed and the topic did not) | ✅ Complete |
 
 ### Phase 3 — Containers & Service Connectivity (Weeks 18–25)
@@ -499,7 +499,7 @@ Every project follows the same enterprise pattern:
 
 ---
 
-## Week 16 — AWS DevOps Agent: Investigations, Graded
+## Week 16 — AWS Ops Agent: Investigations, Graded
 
 **The story:** an investigating agent does not return a metric, it returns a **narrative** — *"the IAM change at 15:57 removed the parameter read, here is the evidence."* A wrong metric looks wrong; a wrong explanation reads like an explanation. So this week is not a demonstration that an agent can investigate — AWS's marketing covers that. It is an **evaluation**: break something in a known way, write the true cause down *before* asking, and grade the agent's conclusion against Week 15's CloudTrail attribution, which is fact rather than opinion.
 
@@ -511,7 +511,7 @@ Every project follows the same enterprise pattern:
 - Deployed via **HCP Terraform** (VCS-driven, workspace: week-16-dev), using the **`awscc`** provider throughout
 
 **Key lessons learned:**
-- **The `hashicorp/aws` provider has no DevOps Agent resources** ([#46894](https://github.com/hashicorp/terraform-provider-aws/issues/46894) still open). `awscc` generates from the CloudFormation registry, so a service appears there as soon as its CFN types go LIVE — the price is machine-generated shapes and thin documentation
+- **The `hashicorp/aws` provider has no Ops Agent resources** ([#46894](https://github.com/hashicorp/terraform-provider-aws/issues/46894) still open). `awscc` generates from the CloudFormation registry, so a service appears there as soon as its CFN types go LIVE — the price is machine-generated shapes and thin documentation
 - **`service_id = "aws"` is a reserved literal that appears in no schema.** Every association needs one, the `ServiceType` enum contains only third-party integrations, and `list-services` returns empty on a fresh account. The value was found in AWS's own published Terraform sample and nowhere else
 - **Through IaC this agent can only ever read.** `AccountType` accepts exactly one value (`monitor`), and *neither* CloudFormation resource exposes an actions-role property — so an estate built entirely in code gets a read-only agent whether or not anyone decided that. The console shows the capability exists; enabling it means stepping outside Terraform
 - **ServiceNow `client_credentials` needs three separate settings to agree, and reports all three failures identically.** A system property enables the grant at all; **Client Type** must be *Integration as a Service*; an **OAuth Application User** must be assigned. The errors — "check your service credentials", `401 access_denied`, `unauthorized_client` — all read like a wrong secret. None of them are

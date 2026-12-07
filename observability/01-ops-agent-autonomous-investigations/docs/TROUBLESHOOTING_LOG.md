@@ -99,7 +99,7 @@ were mistakes in the work, not in the tooling.
 | 49 | Business Basic trial purchase failed from the admin centre | Billing profile page returned *"Try refreshing the page"*, even after the organisation address was completed in full | **Solved** — bought through the public signup page (microsoft.com/microsoft-365/business) instead; it landed in the **same** tenant, so no consent rework |
 | 50 | Licence assignment rejected | `License assignment cannot be done for user with invalid usage location` | Set `usageLocation: US` on the user first, then assigned `O365_BUSINESS_ESSENTIALS` |
 | 51 | Teams association failed: *"The IAM role wasn't created"* | Bidirectional mode auto-creates a role attaching `AIDevOpsChannelAccessPolicy` — **that AWS managed policy does not exist** (`NoSuchEntity`). An AWS bug: bidirectional cannot be enabled through the console by anyone | Disabled bidirectional (a standard channel cannot use it anyway) |
-| 52 | Teams association failed: `BotNotInConversationRoster` | The AWS DevOps Agent app was not installed in the team that owns the channel | Installed it from the Teams store into `Platform Ops` / `aws-ops` |
+| 52 | Teams association failed: `BotNotInConversationRoster` | The AWS Ops Agent app was not installed in the team that owns the channel | Installed it from the Teams store into `Platform Ops` / `aws-ops` |
 | 53 | First channel link rejected | A *team* link was supplied (`/l/team/...`) rather than a *channel* link | Used `/l/channel/.../aws-ops` |
 | 54 | Form silently cleared the link on submit | `fill()` set the value without React registering it | Typed the value with real keystrokes instead |
 
