@@ -1,6 +1,6 @@
-# AWS DevOps Agent in Practice: Cross-Account Incident Investigation, RCA and Human-Controlled Actions
+# AWS Ops Agent in Practice: Cross-Account Incident Investigation, RCA and Human-Controlled Actions
 
-> **Draft of the published article**, kept here so the repo and the blog stay in step.
+> **Draft of the published article**, kept so the repo and the blog stay in step.
 > Full report: [`LAB_REPORT.md`](../LAB_REPORT.md) · Rebuild it: [`IMPLEMENTATION_GUIDE.md`](../IMPLEMENTATION_GUIDE.md)
 
 *An agent investigated a real incident across three AWS accounts in under five minutes and reached a root cause I can prove was correct. It never changed a single piece of infrastructure — and that turns out to be the more interesting half.*
@@ -8,20 +8,22 @@
 | | |
 |---|---|
 
-  | **Question** | Can AWS DevOps Agent investigate an incident across accounts, find the root cause and document it, while a human keeps control of every action? |
-  | **Answer** | **Investigation: yes.** 4m 46s unattended, across three accounts, with a verifiably correct root cause. **Remediation: not demonstrated.** The only action ever executed was writing to a ticket. |
-  | **AWS services** | CloudWatch (alarms, logs, metrics) · EventBridge · Lambda · SQS · DynamoDB · CloudTrail · IAM and STS · Organizations · AWS DevOps Agent |
+  | **Question** | Can AWS Ops Agent investigate an incident across accounts, find the root cause and document it, while a human keeps control of every action? |
+  | **Answer** | **Investigation: yes.** Fastest run 4m 46s unattended, reading three accounts, with a root cause I could verify line by line against the deployed source.**Remediation: not demonstrated.** The only action ever executed was a ServiceNow write, and it was human-approved. |
+  | **Architecture** | Hub and spoke across three accounts. A CloudWatch alarm fires in the spoke; EventBridge invokes a bridge Lambda that posts to the agent space webhook in the hub; the agent assumes a read-only cross-account role to investigate, and a separate tag-gated role for approved actions. |
+  | **AWS services** | CloudWatch (alarms, logs, metrics) · EventBridge · Lambda · SQS · DynamoDB · CloudTrail · IAM and STS · Organizations · AWS Ops Agent |
   | **Also integrated** | ServiceNow · Microsoft Teams · Datadog (registered, but not used by the agent — see below) |
-  | **Cost** | $0.61 to deploy. $20.39 of agent usage across five investigations and about ten chats. |
+  | **Cost** | $0.61 in deployment charges. **$20.39** of agent usage across five investigations and about ten chats combined — the two cannot be separated in Cost Explorer. |
+  | **Not shown** | No infrastructure remediation was executed. Datadog was registered but never queried by the agent, so independent correlation was not demonstrated. Bidirectional Teams chat and organisation-scoped Omni both failed. |
   | **Scope** | Three accounts, one workload, two investigations. Nothing here validates enterprise-scale behaviour. |
 
 ## The problem this is trying to solve
 
-At 02:14 an alarm fires. Someone wakes up and spends the next forty minutes doing work that is almost entirely mechanical: open the alarm, find the failing component, switch to the account that owns it, read the logs, check whether anything changed recently, look at the metrics either side of the failure, decide whether this is a cause or a symptom, and write it down somewhere the morning shift will find it.
+At 02:14 an alarm fires. Someone wakes up and spends the next forty minutes on a mix of two things. Most of it is retrieval: open the alarm, find the failing component, switch to the account that owns it, read the logs, check whether anything changed recently, pull the metrics either side of the failure. Some of it is not. Deciding whether what you are looking at is a cause or a symptom is diagnosis, and that takes judgement.
 
-None of that is judgement. The judgement is at the end — what to do about it — and the engineer reaches it tired, having spent most of their awake time on retrieval.
+The retrieval is mechanical and it dominates the clock. The engineer reaches the parts that need judgement tired, having spent most of their awake time fetching things.
 
-That split is the whole argument for an operations agent. Not "replace the engineer", but "do the retrieval, and have the findings waiting".
+That split is the argument for an operations agent — not "replace the engineer", but "do the fetching, and lay it out". The agent also proposes a diagnosis, and that proposal still needs checking, which is the distinction the rest of this article keeps returning to.
 
 ### Traditional versus agent-assisted
 
@@ -41,9 +43,15 @@ That split is the whole argument for an operations agent. Not "replace the engin
 
 The bottom row does not move. That is the design — and in this lab it was also the limit.
 
+Two of those rows are the agent's to own outright: gathering evidence and correlating it. Proposing a root cause is the agent's too, but the output is a *candidate* — it needs checking against the workload before anyone acts on it. Deciding and acting stay with the engineer.
+
+**What was measured, and what was not.** The investigation durations here are real: 4m 46s and 11m 5s, taken from the agent's own journal timestamps. The engineering time that would have been saved is **not measured** — no human worked the same incident under timing, so there is no baseline to subtract from. Nothing in this lab supports a claim about MTTR, productivity, RCA accuracy across production incidents, or return on investment. Those need a controlled comparison, and that is a different experiment.
+
 **When this is the wrong tool.** If the failure mode is known and the fix is deterministic — restart on OOM, scale on queue depth — write an SSM document or a Step Functions workflow. Those are cheaper, faster and testable. An agent earns its cost on the *unfamiliar* incident, where the expensive part is working out what happened.
 
-## What AWS DevOps Agent is, and what it is not
+## What AWS Ops Agent is, and what it is not
+
+**A note on the name.** The console calls this **AWS Ops Agent**, and that is the name used throughout here. The API and IAM identifiers still carry the older one: the CloudTrail event source is `aidevops.amazonaws.com`, the managed policies are `AIDevOpsAgentActionsPolicy` and `AIDevOpsChannelAccessPolicy`, and the CloudFormation type is `AWS::AIDevOps::AgentSpace`. Those strings are reproduced verbatim below — if you search the docs for "Ops Agent" policies you will not find them.
 
 It is a managed agent that you give an *agent space*: a scope containing the accounts it may read, the integrations it may call, and the approvals it must obtain. Incidents reach it through a webhook. It investigates, writes findings into a journal, and proposes actions it cannot take unaided.
 
@@ -57,11 +65,11 @@ It is not a monitoring product. It has no telemetry of its own. Everything it kn
 
 | **Datadog** | Third-party observability | Registered as an MCP capability provider; not used by the agent |
 
-| **DevOps Agent** | Reads the above, reasons, proposes, asks permission | The subject of this lab |
+| **Ops Agent** | Reads the above, reasons, proposes, asks permission | The subject of this lab |
 
-**A correction to the first version of this article.** I originally wrote that the agent cross-checked Datadog against CloudWatch and that "the numbers cross-validated exactly". Reviewing the investigation journals, that is not what happened. The agent never queried Datadog during either investigation — every mention of Datadog in the transcripts is either CloudTrail noise from `DatadogAWSIntegration` polling AWS APIs, which the agent explicitly dismissed as unrelated, or a skill document describing the integration. The correlation I remembered came from a separate chat session.
+**Datadog was registered here, and the agent never used it.** It was set up as an MCP capability provider and it answers when asked in chat. But across both investigation journals, every one of the 59 Datadog mentions is either CloudTrail noise from `DatadogAWSIntegration` polling AWS APIs — which the agent explicitly dismissed as unrelated to the failures — or a skill document describing the integration. It was never queried as a source of evidence.
 
-It would not have been independent corroboration either. Datadog's AWS integration forwards CloudWatch Logs and CloudTrail events into Datadog, so both views share an origin. Two dashboards reading the same source and agreeing with each other proves nothing. I have left this correction in the article rather than quietly deleting the claim.
+That matters less than the second point. Datadog's AWS integration *forwards CloudWatch Logs and CloudTrail events into Datadog*. Had the agent queried both, it would have been reading one origin through two windows. Agreement between them would not have been corroboration. If you are buying a second observability platform expecting a second opinion during an incident, check how its data arrives first — an API-pull or forwarder integration gives you a second *view*, not a second *source*.
 
 ## Architecture
 
@@ -77,7 +85,7 @@ What was actually deployed: three accounts, two of which matter. A spoke carries
 
 ***1** the consumer fails and fills the dead-letter queue. **2** EventBridge matches the alarm. **3** a bridge Lambda reshapes it. **4** it posts to the webhook. **5** the agent assumes a read-only role in the spoke. **6** it writes to ServiceNow and Teams, on approval. The elevated role exists, is tag-gated, and was never used.*
 
-The bridge Lambda is not an accident of the lab. There is no native EventBridge target for an agent space, so something must translate an alarm state change into the agent's incident schema. In production an EventBridge API Destination would do the same job; a Lambda was simply easier to debug.
+The bridge Lambda is not an accident of the lab. There is no native EventBridge target for an agent space, so something must translate an alarm state change into the agent's incident schema. An EventBridge API Destination is the obvious alternative to evaluate — it would still need the webhook's bearer auth configured as a connection, an input transformer producing the exact payload shape, and its own delivery and retry validation. I did not test that path; a Lambda was easier to debug.
 
 ## The incident, end to end
 
@@ -147,7 +155,7 @@ The honest caveat: this is a small workload I wrote, with its source available. 
 
 ## Cross-account access, approvals and attribution
 
-This is the part I would examine first if I were evaluating the architecture, and the part the first version of this article barely mentioned.
+This is the part I would examine first if I were evaluating the architecture, and the part most demonstrations skip.
 
 ### Two roles, not one
 
@@ -169,7 +177,7 @@ Condition:
     aws:ResourceTag/ops-agent-managed: 'true'
 ```
 
-Reversible actions are tag-gated. The one irreversible action is gated twice: `sqs:PurgeQueue` is additionally restricted to queue names matching `*-dlq`, so the agent cannot purge a live queue even if the tag were applied to it. The role is a ceiling; approval and a per-action session policy narrow it further at execution time.
+Every mutation is tag-gated. How reversible each one is varies, and the policy does not encode that — `autoscaling:SetDesiredCapacity` can be set back, but `ec2:ModifyVolume` growing a volume cannot be undone by shrinking it. The action with no recovery at all, `sqs:PurgeQueue`, is gated twice: it is additionally restricted to queue names matching `*-dlq`, so the agent cannot purge a live queue even if the tag were applied. The role is a ceiling; approval and a per-action session policy narrow it further at execution time. Reading "tag-gated" as "safe to approve quickly" would be a mistake.
 
 ![Agent space showing its registered and associated capability providers](https://raw.githubusercontent.com/katta698/AWS-Platform-Engineering-Lab/main/observability/01-ops-agent-autonomous-investigations/docs/blog/screenshots/108-agentspace-capabilities.png)
 
@@ -259,7 +267,7 @@ Separately, three organisation-scoped `observabilityadmin` operations failed wit
 
 **Both are my observations, not confirmed AWS defects.** I wrote them up but never filed a support case, so no AWS engineer has reproduced or acknowledged either. Treat them as "this did not work for me, and here is exactly what I ran". The write-up is in the repository.
 
-## Cost, and what it would mean at 500 accounts
+## Cost, and what it would mean at scale
 
 | Item | Measured |
 
@@ -271,13 +279,13 @@ Separately, three organisation-scoped `observabilityadmin` operations failed wit
 
 | Credits applied | $0 |
 
-**Deploying cost nothing. Running the agent cost everything.** The day the entire estate went in came to $0.61 — below the pre-existing daily baseline.
+**Deployment charges were negligible here; agent usage was not.** The day the entire estate went in came to $0.61, below the pre-existing daily baseline. That reflects this lab's shape — a handful of small resources running for days rather than months. An estate with real telemetry volumes pays for CloudWatch ingestion and retention whether or not an agent ever reads it.
 
-I previously quoted "about $4 per investigation". **That figure cannot be isolated from this data.** The $20.39 covers five investigations *and* roughly ten chat sessions, and Cost Explorer does not separate them. The honest statement is that twenty dollars bought about fifteen agent interactions. Getting a real per-investigation number needs a controlled run that performs investigations only — a straightforward experiment I did not do.
+The tempting arithmetic is $20.39 over five investigations, about $4 each. **That number is wrong** — the $20.39 also covers roughly ten chat sessions, and Cost Explorer does not separate agent investigations from agent chats. What can honestly be said is that twenty dollars bought about fifteen agent interactions of mixed kinds. A real per-investigation figure needs a controlled run that performs investigations only, which is a straightforward experiment and one I did not do.
 
 **Cost Explorer takes roughly 24 hours to settle.** One day read **$12.71** six hours in and settled at **$16.65** — investigations run late in the local evening landed on the following UTC day. I reported this lab's cost twice and was wrong both times. A budget alert at 80% of $30 surfaced the real number, not my own checking.
 
-At 500 accounts the agent is the only meter that matters, which reframes the design problem. You do not ask "can it investigate?" — you ask **"what is allowed to open an investigation?"** An over-broad EventBridge pattern becomes a cost incident, not merely a noisy one. I learned that in miniature: my first rule matched *every* alarm in the hub account, including three unrelated production alarms.
+In this lab agent usage dominated the bill by roughly thirty to one. Whether that ratio holds across hundreds of accounts is untested — at real telemetry volumes, CloudWatch ingestion and retention may well be the larger line. What does carry over is the *shape* of the agent charge: it is per-investigation, so it scales with how often you let one start. That reframes the design problem. You do not ask "can it investigate?" — you ask **"what is allowed to open an investigation?"** An over-broad EventBridge pattern becomes a cost incident, not merely a noisy one. I learned that in miniature: my first rule matched *every* alarm in the hub account, including three unrelated production alarms.
 
 **Nothing in this lab validates enterprise-scale behaviour.** Three accounts and two investigations say nothing about concurrency limits, API throttling, or what happens when two hundred alarms fire during a regional event.
 
@@ -296,7 +304,21 @@ Taking this past a lab, in the order I would fix them.
 
 **Worth doing, untestable here.** Post-remediation health validation, rollback automation and recommendation validation all presuppose a remediation step this lab never reached.
 
-## What I would do differently
+## What you should take away
+
+If you are considering this for your own estate, nine things from this lab are worth carrying over. They are ordered by how much trouble they save.
+
+- **Start read-only.** Autonomous investigation is the part that worked and the part with no blast radius. Prove it on your own incidents before wiring anything that can execute.
+- **Separate the investigation role from the execution role.** Two roles per account, not one. The read-only role does the work; the elevated role sits unused until an approval unlocks it.
+- **Filter, qualify and deduplicate alarms before they can start anything.** Investigations bill per run and nothing here suppressed a flapping alarm. My first EventBridge rule matched every alarm in the account, including three unrelated production ones.
+- **Validate the RCA against the workload, not against plausibility.** The agent's findings read well even when they are wrong. I could check these because I wrote the workload; in a real estate you need a deliberate way to confirm.
+- **Check that a registered integration is actually being used.** Datadog was registered, associated and reachable, and the agent did not consult it once during either investigation. Registration is not usage.
+- **Know whether your second platform is a second source or a second window.** A forwarder or API-pull integration gives you another view of the same origin. Agreement between the two is not corroboration.
+- **Use deterministic automation for known failure modes.** If you can write the runbook, write an SSM document instead. It is cheaper, faster and testable. The agent earns its cost on the unfamiliar incident.
+- **Validate approval, execution, attribution and recovery as four separate things.** This lab proved approval and attribution for a SaaS call and nothing about the other three.
+- **Measure cost per investigation before you scale it.** One controlled run that only performs investigations gives you the number. I did not do it, and so I do not have it.
+
+### And five things I got wrong
 
 - **Read the API shape before the documentation.** Three dead ends — the Datadog MCP path, Teams registration, the webhook schema — were each resolved in minutes by inspecting the model. Where the two disagreed, the API was right every time.
 - **Test the account-scoped path before calling an org-scoped blocker fatal.** I declared Omni impossible twice; account scope worked first try.
@@ -306,7 +328,7 @@ Taking this past a lab, in the order I would fix them.
 
 The part that works is better than I expected. An alarm really can wake an agent that reads across account boundaries and reaches a conclusion a human can check and agree with, in under five minutes, at two in the morning.
 
-The part that does not work is more interesting. The approval gate is well designed — single-use, argument-pinned, attributed to a named human — and in this entire lab it was never once used to change a piece of infrastructure. The gate is production-ready. The thing behind the gate is unproven. If you are evaluating an operations agent, that gap is the first question to ask, and the demos will not answer it for you.
+The part that does not work is more interesting. The approval gate is well designed — single-use, argument-pinned, attributed to a named human — and in this entire lab it was never once used to change a piece of infrastructure. What was demonstrated is the gate in front of a *SaaS* call: a ServiceNow write, approved and attributed. Executing an AWS infrastructure action through it, and whether the approver's identity survives into the target account's CloudTrail, are both untested. The gate looks sound; it is not yet proven in the case that matters most. If you are evaluating an operations agent, that gap is the first question to ask, and the demos will not answer it for you.
 
 ## Repository and references
 
