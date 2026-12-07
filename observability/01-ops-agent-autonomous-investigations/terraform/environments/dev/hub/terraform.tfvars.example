@@ -1,0 +1,23 @@
+region                = "us-east-1"
+monitoring_account_id = "111111111111"
+
+workload_account_ids = [
+  "222222222222", # prod workloads
+  "333333333333", # non-prod
+]
+
+log_archive_account_id = "444444444444"
+
+agent_space_name = "Prod-Ops-Space"
+
+# Leave false for the first apply. Turn on only after the spoke StackSet has
+# deployed the elevated roles, or association validation will fail.
+enable_elevated_actions = false
+
+# Optional: operator app SSO instead of IAM.
+# idc_instance_arn = "arn:aws:sso:::instance/ssoins-xxxxxxxxxxxx"
+
+tags = {
+  owner = "platform-engineering"
+  env   = "prod"
+}

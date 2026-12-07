@@ -1,0 +1,6 @@
+region  = "us-east-1"
+expires = "2026-12-12"
+
+# Deploy into ent-wkld-dev-sandbox, not the hub, so the investigation is
+# genuinely cross-account. Leave empty to use your current credentials.
+spoke_account_id = "555555555555"
