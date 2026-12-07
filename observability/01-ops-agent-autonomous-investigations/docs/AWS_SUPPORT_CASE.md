@@ -1,5 +1,10 @@
 # AWS support case — org-scoped observability provisioning fails
 
+> **Status: never filed.** This was written up for a support case that was
+> not submitted, so no AWS engineer has reproduced or acknowledged either
+> finding. Read it as "this did not work for me, and here is exactly what I
+> ran" -- not as a confirmed AWS defect.
+
 Organization `o-XXXXXXXXXX`, management account `<MGMT-ACCOUNT>`, `us-east-1`.
 Prepared 2026-12-06.
 

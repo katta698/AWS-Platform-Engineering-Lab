@@ -36,7 +36,7 @@ executed was writing to a ticket. That gap is the point of the lab.
    centralization rule, `StartTelemetryEvaluationForOrganization`, and the Omni
    org-level space.
 
-Both written up in [`docs/AWS_SUPPORT_CASE.md`](docs/AWS_SUPPORT_CASE.md).
+Both written up in [`docs/AWS_SUPPORT_CASE.md`](docs/AWS_SUPPORT_CASE.md). Neither was filed with AWS, so treat them as reproducible observations rather than confirmed defects.
 
 ## Cost
 
@@ -58,9 +58,13 @@ EventBridge event pattern a cost control, not just a noise control.
 
 ```
 docs/
-  LAB_REPORT.md           full report, 20 sections, every claim evidenced
-  TROUBLESHOOTING_LOG.md  64 issues, cause and resolution
-  AWS_SUPPORT_CASE.md     the two AWS-side defects
+  LAB_REPORT.md             full report, every claim evidenced
+  CLAIM_EVIDENCE_MATRIX.md  every claim mapped to its artefact, including the
+                            one the first article got wrong
+  IMPLEMENTATION_GUIDE.md   how to rebuild this from scratch
+  SCREENSHOT_INDEX.md       what each screenshot proves
+  TROUBLESHOOTING_LOG.md    64 issues, cause and resolution
+  AWS_SUPPORT_CASE.md       two observations, never filed with AWS
   blog/screenshots/       15 curated, redacted, served raw to the blog
 terraform/environments/dev/hub       agent space, skills, IAM, EventBridge
 terraform/environments/dev/workload  the workload and its injected faults

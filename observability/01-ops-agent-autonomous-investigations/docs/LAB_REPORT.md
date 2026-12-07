@@ -260,7 +260,29 @@ proposes a fix.**
 
 ---
 
-## 9. Two sources, one answer
+## 9. Datadog: registered, correlated in chat, not used by the investigations
+
+> **Correction, 2026-12-07.** This section originally presented the Datadog
+> comparison below as independent corroboration of the agent's investigation.
+> Re-reading `agent-transcripts/investigation-journal.json` and
+> `investigation-2-journal.json`, that is wrong on two counts, and the blog post
+> has been corrected to match.
+>
+> 1. **The agent did not query Datadog during either investigation.** Every
+>    Datadog mention in both journals is either CloudTrail noise from
+>    `DatadogAWSIntegration` polling AWS APIs -- which the agent explicitly
+>    dismissed as unrelated to the failures -- or a skill document describing the
+>    integration. The comparison below came from a separate chat session.
+> 2. **The two sources are not independent.** The Datadog AWS integration is
+>    CloudFormation-deployed and forwards CloudWatch Logs and CloudTrail events
+>    into Datadog. Both views share an origin, so agreement between them is not
+>    corroboration.
+>
+> What the comparison *does* show is that the agent can query an MCP capability
+> provider on request, and that it noticed mid-run it had compared two different
+> accounts and corrected itself. That is worth keeping. It is not two-source
+> validation.
+
 
 ![Consent](blog/screenshots/34-datadog-oauth-consent.png)
 ![Read-only selected](blog/screenshots/35-datadog-oauth-readonly-selected.png)
