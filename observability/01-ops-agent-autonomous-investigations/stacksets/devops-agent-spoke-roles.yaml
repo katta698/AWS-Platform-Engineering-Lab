@@ -1,0 +1,180 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  AWS Ops Agent spoke roles. Deploy as a StackSet with service-managed
+  permissions targeting the workload and log-archive OUs.
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label: {default: Agent space}
+        Parameters: [AgentSpaceAccountId, AgentSpaceRegion]
+      - Label: {default: Roles}
+        Parameters: [ReadOnlyRoleName, ElevatedRoleName, CreateElevatedRole]
+
+Parameters:
+  AgentSpaceAccountId:
+    Type: String
+    AllowedPattern: '^[0-9]{12}$'
+    Description: Monitoring (hub) account that owns the agent space.
+
+  AgentSpaceRegion:
+    Type: String
+    Default: us-east-1
+    AllowedValues: [us-east-1, us-west-2, ap-southeast-2, ap-northeast-1, eu-central-1, eu-west-1]
+    Description: >-
+      Region of the agent space. Pinned into aws:SourceArn. A mismatch here
+      produces a role that validates and then fails at credential time.
+
+  ReadOnlyRoleName:
+    Type: String
+    Default: DevOpsAgent-Spoke-ReadOnly
+    Description: Must match var.spoke_readonly_role_name in the hub Terraform.
+
+  ElevatedRoleName:
+    Type: String
+    Default: DevOpsAgent-ElevatedAction-Spoke
+    Description: Must match var.spoke_elevated_role_name in the hub Terraform.
+
+  CreateElevatedRole:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: Leave false until directed actions are enabled on the agent space.
+
+
+Conditions:
+  WantElevatedRole: !Equals [!Ref CreateElevatedRole, 'true']
+
+Resources:
+
+  # Read-only investigation role. The Ops Agent service principal assumes this
+  # directly - there is NO role chaining from a hub role, so no ExternalId.
+  SpokeReadOnlyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Ref ReadOnlyRoleName
+      Description: Ops Agent cross-account read-only investigation
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: aidevops.amazonaws.com
+            Action:
+              - sts:AssumeRole
+              - sts:SetSourceIdentity
+              - sts:TagSession
+            # Confused-deputy guard: only agent spaces owned by the hub
+            # account, in the agent space's Region, can assume this.
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AgentSpaceAccountId
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:aws:aidevops:${AgentSpaceRegion}:${AgentSpaceAccountId}:agentspace/*'
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AIDevOpsAgentAccessPolicy
+      Policies:
+        - PolicyName: ResourceExplorerServiceLinkedRole
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub 'arn:aws:iam::${AWS::AccountId}:role/aws-service-role/resource-explorer-2.amazonaws.com/*'
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName: resource-explorer-2.amazonaws.com
+      Tags:
+        - {Key: managed-by, Value: ops-agent-stackset}
+
+  # Elevated role. Deliberately NOT AIDevOpsAgentActionsPolicy, which grants
+  # all actions on all resources. This is the ceiling; operator approval and a
+  # per-action session policy narrow it further at execution time.
+  SpokeElevatedRole:
+    Type: AWS::IAM::Role
+    Condition: WantElevatedRole
+    Properties:
+      RoleName: !Ref ElevatedRoleName
+      Description: Ops Agent directed actions, tag-scoped
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: aidevops.amazonaws.com
+            Action:
+              - sts:AssumeRole
+              - sts:SetSourceIdentity
+              - sts:TagSession
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AgentSpaceAccountId
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:aws:aidevops:${AgentSpaceRegion}:${AgentSpaceAccountId}:agentspace/*'
+      Policies:
+        - PolicyName: ScopedDirectedActions
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+
+              # Capacity and throughput, reversible, tag-gated.
+              - Sid: TagScopedMutations
+                Effect: Allow
+                Action:
+                  - ec2:ModifyVolume                 # gp3 IOPS / throughput
+                  - autoscaling:SetDesiredCapacity
+                  - lambda:PutFunctionConcurrency
+                  - dynamodb:UpdateTable             # throttling relief
+                  - rds:ModifyDBInstance
+                Resource: '*'
+                Condition:
+                  StringEquals:
+                    # Literal by necessity: CloudFormation forbids !Sub as a
+                    # map key. Keep in step with var.ops_agent_managed_tag_key.
+                    aws:ResourceTag/ops-agent-managed: 'true'
+
+              # Irreversible, so gated by name as well as tag.
+              - Sid: PurgeDeadLetterQueuesOnly
+                Effect: Allow
+                Action: sqs:PurgeQueue
+                Resource: !Sub 'arn:aws:sqs:*:${AWS::AccountId}:*-dlq'
+                Condition:
+                  StringEquals:
+                    # Literal by necessity: CloudFormation forbids !Sub as a
+                    # map key. Keep in step with var.ops_agent_managed_tag_key.
+                    aws:ResourceTag/ops-agent-managed: 'true'
+
+              # Not tag-gated on purpose: this is how untagged things get tagged.
+              - Sid: TagRemediation
+                Effect: Allow
+                Action:
+                  - ec2:CreateTags
+                  - s3:PutBucketTagging
+                  - rds:AddTagsToResource
+                  - lambda:TagResource
+                  - dynamodb:TagResource
+                Resource: '*'
+
+              - Sid: ReadForDecision
+                Effect: Allow
+                Action:
+                  - ec2:DescribeVolumes
+                  - ec2:DescribeInstances
+                  - autoscaling:DescribeAutoScalingGroups
+                  - sqs:GetQueueAttributes
+                  - dynamodb:DescribeTable
+                  - rds:DescribeDBInstances
+                  - cloudwatch:GetMetricData
+                Resource: '*'
+      Tags:
+        - {Key: managed-by, Value: ops-agent-stackset}
+
+Outputs:
+  ReadOnlyRoleArn:
+    Description: Set as assumableRoleArn on the source association.
+    Value: !GetAtt SpokeReadOnlyRole.Arn
+
+  ElevatedRoleArn:
+    Condition: WantElevatedRole
+    Description: Set as agentElevatedRoleArn on the source association.
+    Value: !GetAtt SpokeElevatedRole.Arn

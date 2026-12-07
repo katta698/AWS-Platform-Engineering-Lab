@@ -707,6 +707,20 @@ resources; only the two target groups exist because of blue/green.
 
 ---
 
+## Observability Series
+
+A standalone series, separate from the weekly labs. Each lab proves one
+telemetry or incident-response capability end to end and publishes the
+evidence, including what did not work. Cross-cloud by intent.
+
+| # | Lab | Proven | Not proven |
+|---|-----|--------|------------|
+| 01 | [Ops Agent autonomous investigations](./observability/01-ops-agent-autonomous-investigations) | Alarm-triggered investigation with no human, cross-account reads, Datadog + CloudWatch correlation, agent-created ServiceNow incident and RCA, approval with CloudTrail attribution, Teams delivery | Infrastructure remediation, bidirectional Teams chat, org-scoped Omni |
+
+Index: [`observability/README.md`](./observability/README.md)
+
+---
+
 ## Standalone Posts
 
 Technical deep-dives and guides published outside the weekly series.
