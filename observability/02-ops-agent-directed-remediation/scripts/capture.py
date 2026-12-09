@@ -16,6 +16,7 @@ existing AWS, Datadog, Teams and Omni sessions are reused.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 
@@ -36,7 +37,12 @@ def capture(idx, platform, component, testid, description, url, settle=6000):
     with sync_playwright() as p:
         b = p.chromium.connect_over_cdp(ENDPOINT, timeout=20000)
         ctx = b.contexts[0]
-        pg = ctx.pages[0]
+        # Always taking pages[0] silently captured the wrong tab: four
+        # investigation screenshots came back as the AWS Console home page,
+        # because the console tab sorts first while the Ops Agent web app sits
+        # in another. Let the caller name the tab it means.
+        want = os.environ.get("CAPTURE_PAGE_MATCH", "")
+        pg = next((q for q in ctx.pages if want and want in q.url), ctx.pages[0])
         pg.bring_to_front()
 
         # The window was 1054px wide, which collapses the console, and the AWS
