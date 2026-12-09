@@ -48,8 +48,14 @@ def capture(idx, platform, component, testid, description, url, settle=6000):
             # browser, so emulate a desktop viewport for the capture instead
             # and clear it afterwards. At the window's real 1084px the console
             # collapses to its narrow layout.
+            # Height is 1600, not 1050. The console renders its content in an
+            # iframe, and full_page does not expand an iframe's scroll area --
+            # so a short viewport silently cuts off the bottom of the panel.
+            # The first unmanaged-volume capture ended exactly at the tag table
+            # header and showed an empty table, which reads as "no tags" when
+            # the real point is which tags are present.
             cdp.send("Emulation.setDeviceMetricsOverride",
-                     {"width": 1680, "height": 1050, "deviceScaleFactor": 1,
+                     {"width": 1680, "height": 1600, "deviceScaleFactor": 1,
                       "mobile": False})
             pg.wait_for_timeout(600)
         except Exception:
