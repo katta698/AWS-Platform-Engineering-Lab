@@ -1,0 +1,48 @@
+# T06 -- Omni / cross-account observability: the hub reads the spoke's metrics
+# 2026-12-09T05:36Z  us-east-1
+#
+# T06 originally asked whether a standalone OpenTelemetry Collector had put an
+# obs02/otel namespace in place for Omni to read. That was the wrong question:
+# Omni queries metrics directly from CloudWatch Metrics and needs no collector.
+# The thing worth testing is reach -- can the monitoring account read the
+# workload account's telemetry without a second login.
+
+## Wiring (Observability Access Manager)
+
+hub   sink  : week10-central-logging-sink
+spoke link  : ent-wkld-dev-sandbox
+shares      : ['AWS::Logs::LogGroup', 'AWS::CloudWatch::Metric']
+
+Metrics as well as logs, so a metric query should cross the boundary.
+
+## The accounts really are different
+
+default session account : ***3786   (hub, AdministratorAccess/katta698)
+spoke account           : ***1215   (ent-wkld-dev-sandbox)
+different               : True
+
+Checked explicitly. A cross-account claim is worthless if both sides turn out
+to be the same account.
+
+## The query, run with hub credentials against the spoke's metric
+
+cloudwatch.get_metric_data(
+  MetricDataQueries=[{"Id":"m1","AccountId":"<spoke>",
+    "MetricStat":{"Metric":{"Namespace":"CWAgent","MetricName":"disk_used_percent",
+      "Dimensions":[{"Name":"InstanceId","Value":"i-0a4e4b35c8182e1f5"},
+                    {"Name":"path","Value":"/data"},
+                    {"Name":"fstype","Value":"xfs"}]},
+      "Period":300,"Stat":"Average"}}])
+
+status     : Complete
+datapoints : 9
+latest     : 23:33Z = 1.10%
+
+## Result
+
+Pass, by API. The hub read the spoke's custom CloudWatch agent metric with no
+credentials for the spoke and no second sign-in.
+
+The console screenshot for this test is still outstanding: the browser used for
+captures holds a session in the spoke account, and the cross-account view has
+to be seen from the hub.

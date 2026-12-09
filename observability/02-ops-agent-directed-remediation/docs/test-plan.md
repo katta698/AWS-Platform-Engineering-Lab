@@ -30,7 +30,23 @@ conversation.
 | T02 | Tag boundary is real | `managed` has `ops-agent-managed=true`, `unmanaged` does not | `002-aws-ec2-T02-volume-tags-side-by-side.png` | The blast-radius boundary, before anything can act on it |
 | T03 | Both agents running | `amazon-cloudwatch-agent` and `datadog-agent` active | `003-ssm-T03-agents-systemctl.png` | The telemetry sources exist |
 | T04 | CloudWatch has the custom metric | `disk_used_percent` for `/data` | `004-aws-cloudwatch-T04-disk-metric-baseline.png` | The alarm has something to watch |
-| T05 | Datadog has host data CloudWatch lacks | Process list, memory breakdown | `005-datadog-T05-host-processes.png` | **Datadog as an independent source, not a second window** |
+| T05 | Datadog has host data CloudWatch lacks | Process list, memory breakdown | `005-datadog-T05-host-processes.png` | **Datadog as an independent source, not a second window** | **blocked** |
+
+**T05 is blocked on credentials, and stays open rather than being quietly
+dropped.** Two independent routes are closed:
+
+- *API.* Only a Datadog API key is stored (`obs02/datadog-api-key`). It
+  validates (`/api/v1/validate` returns `{"valid":true}`) but it is
+  submit-only: `/api/v1/hosts` returns `401 Unauthorized`. Datadog read
+  endpoints also require an Application key, which does not exist.
+- *Browser.* The capture tooling drives Chrome over CDP, and Google refuses
+  SSO sign-in in an automation-controlled browser, so the Datadog session
+  cannot be established there.
+
+Either create a Datadog Application key, or capture the screenshot by hand and
+drop it in `evidence/screenshots/original/` under the name above. Until one of
+those happens, the lab cannot show what Datadog holds that CloudWatch does not,
+and the write-up must say so rather than imply the comparison was made.
 | T06 | Omni queries the spoke from the hub | `CWAgent` metrics for the spoke instance visible in the hub, one login | `006-aws-omni-T06-cross-account-query.png` | Omni's actual value: cross-account reach, not a second dashboard |
 
 T05 and T06 are the ones that answer "what is the point of Datadog and Omni".
