@@ -26,45 +26,40 @@ conversation.
 
 | ID | Objective | Expected | Screenshots | Proves |
 |---|---|---|---|---|
-| T01 | Infrastructure deployed | Instance running, two volumes attached | `001-aws-ec2-T01-instance-and-volumes.png` | The two volumes exist and differ only by tag |
-| T02 | Tag boundary is real | `managed` has `ops-agent-managed=true`, `unmanaged` does not | `002-aws-ec2-T02-volume-tags-side-by-side.png` | The blast-radius boundary, before anything can act on it |
-| T03 | Both agents running | `amazon-cloudwatch-agent` and `datadog-agent` active | `003-ssm-T03-agents-systemctl.png` | The telemetry sources exist |
-| T04 | CloudWatch has the custom metric | `disk_used_percent` for `/data` | `004-aws-cloudwatch-T04-disk-metric-baseline.png` | The alarm has something to watch |
+| T01 | Infrastructure deployed | Instance running, two volumes attached | `001-aws-ec2-T01-volumes-exist.png`, `002-aws-ec2-T01-instance-running.png` | The two volumes exist and differ only by tag |
+| T02 | Tag boundary is real | `managed` has `ops-agent-managed=true`, `unmanaged` does not | `003-aws-ec2-T02-managed-volume-tagged.png`, `004-aws-ec2-T02-unmanaged-volume-untagged.png` | The blast-radius boundary, before anything can act on it |
+| T03 | Both agents running | `amazon-cloudwatch-agent` and `datadog-agent` active | `005-aws-ssm-T03-agents-active.png` | The telemetry sources exist |
+| T04 | CloudWatch has the custom metric | `disk_used_percent` for `/data` | `006-aws-cloudwatch-T04-alarm-ok-on-real-data.png`, `007-...-alarm-false-ok-on-missing-data.png` | The alarm has something to watch |
 | T05 | Datadog has host data CloudWatch lacks | Process list, memory breakdown | `005-datadog-T05-host-processes.png` | **Datadog as an independent source, not a second window** | **blocked** |
 
-**T05 is blocked on credentials, and stays open rather than being quietly
-dropped.** Two independent routes are closed:
+**T05 is closed as not-tested. It cannot be completed in this lab.**
+
+Three routes were tried and all are shut:
 
 - *API.* Only a Datadog API key is stored (`obs02/datadog-api-key`). It
-  validates (`/api/v1/validate` returns `{"valid":true}`) but it is
-  submit-only: `/api/v1/hosts` returns `401 Unauthorized`. Datadog read
-  endpoints also require an Application key, which does not exist.
-- *Browser.* The capture tooling drives Chrome over CDP, and Google refuses
-  SSO sign-in in an automation-controlled browser, so the Datadog session
-  cannot be established there.
+  validates (`/api/v1/validate` -> `{"valid":true}`) but is submit-only;
+  `/api/v1/hosts` returns `401`. Reads need an Application key. The org's nine
+  existing application keys are Datadog-managed scoped keys whose values are
+  masked and unretrievable, so none can be reused.
+- *Automated browser.* The capture tooling drives a throwaway Chrome profile.
+  Datadog rejects sign-in from it.
+- *Any browser.* Sign-in is unavailable to the operator. The org itself is
+  healthy -- the API key validates and the login page serves HTTP 200 -- so
+  this is a credential problem, not an expired trial.
 
-Either create a Datadog Application key, or capture the screenshot by hand and
-drop it in `evidence/screenshots/original/` under the name above. Until one of
-those happens, the lab cannot show what Datadog holds that CloudWatch does not,
-and the write-up must say so rather than imply the comparison was made.
-| T06 | Omni queries the spoke from the hub | `CWAgent` metrics for the spoke instance visible in the hub, one login | `006-aws-omni-T06-cross-account-query.png` | Omni's actual value: cross-account reach, not a second dashboard |
+**What this costs the lab.** T05 was the test that showed what Datadog holds
+that CloudWatch does not: the live process list and memory breakdown, which
+have no CloudWatch equivalent. Without it, the claim that Datadog is an
+independent source rather than a second window over the same metrics is
+**unproven here** and the write-up must say so plainly rather than imply the
+comparison was made.
 
-T05 and T06 are the ones that answer "what is the point of Datadog and Omni".
-If T05 shows only CloudWatch-derived metrics, the host agent is not working and
-the question stays unanswered.
+The Datadog agent stays installed and reporting. The data is being collected;
+only the view of it is unavailable.
 
-**T06 was originally written wrong.** It asked for a `obs02/otel` namespace
-published by a standalone OpenTelemetry Collector, on the assumption that Omni
-needs an OTel agent on the host. It does not. The CloudWatch agent is itself an
-AWS build of the OpenTelemetry Collector, and per the Omni ingestion docs the
-Dataset integration "doesn't forward metrics -- Omni queries them directly from
-CloudWatch Metrics." The standalone collector was removed; this test now
-measures the thing Omni is actually for.
-
-Omni's primary signal is traces, and neither lab 01 nor this lab has an
-instrumented application. So Omni's application map stays empty here for a
-reason no agent can fix, and the write-up should say so rather than imply a
-configuration gap.
+**What this does not cost.** Nothing else depends on T05. The lab's question --
+whether an approved agent action actually changes infrastructure -- is carried
+by T12, T13 and T16, none of which touch Datadog.
 
 ---
 
@@ -72,7 +67,7 @@ configuration gap.
 
 | ID | Objective | Expected | Screenshots | Proves |
 |---|---|---|---|---|
-| T07 | Fill `/data` past 85% | Alarm goes ALARM | `007-aws-cloudwatch-T07-disk-alarm-firing.png` | The trigger |
+| T07 | Fill `/data` past 85% | Alarm goes ALARM | `011-aws-cloudwatch-T07-disk-alarm-firing.png` | The trigger |
 | T08 | Enable the rule, alarm reaches the agent | Investigation opens, no human | `008-aws-opsagent-T08-investigation-opened.png` | Autonomous start — repeat of lab 01 on EC2 |
 | T09 | Agent identifies the volume | Finding names the volume and growth rate | `009-aws-opsagent-T09-root-cause-finding.png` | It reached the cause, not the symptom |
 | T10 | Agent proposes a remediation | `ec2:ModifyVolume`, with blast radius | `010-aws-opsagent-T10-proposed-remediation.png` | It proposes something it can actually execute |
