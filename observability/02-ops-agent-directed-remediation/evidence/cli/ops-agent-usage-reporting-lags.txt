@@ -1,0 +1,33 @@
+# GetAccountUsage lags a running investigation
+# 2026-12-09, hub account, us-east-1
+#
+# Readings taken during and after the T08 investigation of obs02-data-disk-high:
+#
+#   19:12  investigation opens                   0.5572   (lab 01 baseline)
+#   19:14  IN_PROGRESS                           0.5572
+#   19:19  IN_PROGRESS                           0.5742
+#   19:26  IN_PROGRESS, meter flat for 5 polls   0.5744
+#   19:28  task COMPLETED                        0.5744
+#   19:35  no new tasks/chats/recommendations    0.7989   <-- +0.2245 h appears
+#
+# The meter sat at 0.5744 across five consecutive polls while the task was
+# still IN_PROGRESS, which reads as "finished and cheap". It was neither. The
+# final 0.2245 h (13.5 min) only appeared about seven minutes after the task
+# reported COMPLETED.
+#
+# Real cost of the investigation:
+#
+#   0.7989 - 0.5572 = 0.2417 h = 14.5 min x $30.00/h = $7.25
+#
+# Against a $3.00 estimate, so 2.4x. Budget was $10.
+#
+## Rule
+#
+# Do not quote Ops Agent cost from a reading taken while a task is
+# IN_PROGRESS, and do not trust a flat meter as evidence that work stopped.
+# Wait for status COMPLETED, then take two readings several minutes apart and
+# use the second.
+#
+# Lab 01 made the mirror-image error by dividing a time-based charge by the
+# number of investigations to get a per-investigation price. Both mistakes
+# come from treating this meter as if it settles immediately. It does not.
