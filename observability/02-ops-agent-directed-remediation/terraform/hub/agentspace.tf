@@ -7,7 +7,7 @@ resource "time_sleep" "iam_propagation" {
 
 resource "awscc_devopsagent_agent_space" "this" {
   name        = var.agent_space_name
-  description = "Central Ops Agent space for the organisation"
+  description = "Lab 02 directed remediation. Scoped to one sandbox account."
 
   # preferences replaces the whole set on update - omitting a key reverts it
   # to the service default, so always state elevated_actions_enabled.
