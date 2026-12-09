@@ -1,0 +1,19 @@
+# Provider binaries: ~790 MB, re-fetched by `terraform init`.
+.terraform/
+
+# Real values: spoke account ID and the Datadog secret ARN.
+# terraform.tfvars.example is the committed template.
+terraform.tfvars
+
+# Saved plans are binary and can embed variable values.
+tfplan*
+
+# State may contain resource attributes that are not redacted.
+*.tfstate
+*.tfstate.*
+
+__pycache__/
+*.pyc
+
+# Throwaway diagnostic captures, not lab evidence.
+evidence/diag/

@@ -1,0 +1,37 @@
+# Standalone OpenTelemetry Collector disabled on the lab instance
+# 2026-12-09T03:48Z  (us-east-1, spoke account)
+#
+# Why: redundant. The CloudWatch agent is itself an AWS build of the
+# OpenTelemetry Collector, and the Omni ingestion docs state the Dataset
+# integration "doesn't forward metrics -- Omni queries them directly from
+# CloudWatch Metrics." A second collector published a duplicate copy of the
+# same /proc counters as 148 custom metrics ($0.30/metric/month, ~$44/month)
+# and carried no information the other two agents lacked.
+#
+# Terraform now defaults enable_otel = false so a rebuild does not reinstall it.
+# The binary and config remain on disk, unused; the service is stopped and
+# disabled, which is what stops the metric publication and the charge.
+
+$ systemctl disable --now otelcol-contrib
+inactive
+otelcol-contrib stopped
+
+$ for s in amazon-cloudwatch-agent datadog-agent amazon-ssm-agent otelcol-contrib; do \
+    printf '%-28s %-10s enabled=%s\n' "$s" "$(systemctl is-active $s)" "$(systemctl is-enabled $s)"; done
+amazon-cloudwatch-agent      active     enabled=enabled
+datadog-agent                active     enabled=enabled
+amazon-ssm-agent             active     enabled=enabled
+otelcol-contrib              inactive   enabled=disabled
+
+$ free -m | sed -n 2p
+Mem:            1908         279         146         113        1482        1375
+
+$ df -h /data | tail -1
+/dev/nvme2n1    8.0G   90M  7.9G   2% /data
+
+# Memory in use fell from 311 MB to 279 MB. The collector's cgroup-charged
+# footprint was ~42 MB, so the drop is consistent; its 213 MB RSS was mostly
+# reserved-but-untouched Go heap, which is why RSS overstates agent cost.
+#
+# /data remains mounted and the CloudWatch agent still publishes
+# disk_used_percent on the alarm's exact dimension set, so the lab is unaffected.

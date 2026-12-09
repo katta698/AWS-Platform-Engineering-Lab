@@ -26,6 +26,9 @@ ENDPOINT = "http://localhost:9222"
 
 # Masked in both screenshots and text evidence.
 PATTERNS = [
+    # EC2 public DNS embeds the public IP with dashes, so masking the dotted
+    # form alone still leaks it: ec2-100-28-130-131.compute-1.amazonaws.com
+    (r"ec2-\d{1,3}-\d{1,3}-\d{1,3}-\d{1,3}", "ec2-***-***-***-***"),
     # CloudTrail renders the operator's own public IP in sourceIPAddress and in
     # the Details panel; private ranges are left alone.
     (r"\b(?!10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)(?:\d{1,3}\.){3}\d{1,3}\b", "***.***.**.**"),
