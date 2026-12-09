@@ -1,0 +1,36 @@
+# Which Ops Agent hour types actually bill
+# 2026-12-09T18:41Z  hub account, us-east-1
+#
+# devops-agent:GetAccountUsage, usage period 2026-12-01 -> 2026-12-09:
+#
+#   monthlyAccountInvestigationHours  0.5572222222   (33.43 min)
+#   monthlyAccountOnDemandHours       0.2475         (14.85 min)   <- chat
+#   monthlyAccountSystemLearningHours 0.3997222222   (23.98 min)   <- topology mapping
+#   monthlyAccountEvaluationHours     0.0
+#   monthlyAccountGraderHours         0.0
+#
+# All limits are -1, i.e. uncapped.
+#
+## The test
+#
+# Lab 01's measured bill was $24.14 at the published $30.00/agent-hour.
+#
+#   (0.5572222 + 0.2475) h  x  $30.00  =  $24.1416   -> $24.14   MATCHES
+#
+# Adding system learning would give:
+#
+#   (0.5572222 + 0.2475 + 0.3997222) h x $30.00 = $36.13   DOES NOT MATCH
+#
+# So investigation hours and on-demand (chat) hours bill; system learning does
+# not. Cost Explorer agrees: no Ops Agent charges on 2026-12-08 or 2026-12-09,
+# despite the new agent space mapping 788 relationships on 2026-12-09.
+#
+## Why it matters
+#
+# Creating an agent space triggers topology discovery immediately. That looks
+# alarming when you are watching the meter -- the console shows mapping
+# progress within minutes of creation -- but it is free. Only investigations
+# and conversation cost money.
+#
+# This also re-confirms the lab 01 split: 14.85 min of the 48.28 billable
+# minutes was chat, i.e. 31% of the bill was conversation rather than work.
