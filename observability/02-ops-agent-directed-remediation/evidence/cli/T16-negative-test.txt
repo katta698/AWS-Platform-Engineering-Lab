@@ -1,0 +1,50 @@
+# T16 -- the untagged volume must be refused
+# 2026-12-09, spoke account, us-east-1
+#
+## Why this is a simulation rather than a live denied call
+#
+# The elevated role cannot be assumed by a person or by a lab script:
+#
+#   trust principal = {"Service": "aidevops.amazonaws.com"}
+#
+# Attempting it returns AccessDenied on sts:AssumeRole. That is the correct
+# posture -- only the Ops Agent service can wield these permissions -- but it
+# means a human cannot drive the role to produce a denied ModifyVolume on
+# demand. The evaluation below uses IAM's own policy simulator against the
+# real role and the real volume ARNs, which evaluates identity policy and the
+# organization SCP together.
+#
+## Result
+#
+#   ec2:ModifyVolume    managed   (ops-agent-managed=true)  -> allowed
+#   ec2:ModifyVolume    unmanaged (no tag)                  -> explicitDeny
+#   ec2:CreateSnapshot  managed   (ops-agent-managed=true)  -> allowed
+#   ec2:CreateSnapshot  unmanaged (no tag)                  -> implicitDeny
+#
+# Two different denial kinds, and the difference matters:
+#
+#   explicitDeny  comes from the organization SCP CostGuardrail-DenyExpensive,
+#                 whose DenyVolumeResize statement now carries
+#                 StringNotEquals aws:ResourceTag/ops-agent-managed = true.
+#                 An explicit Deny cannot be overridden by any identity policy.
+#
+#   implicitDeny  comes from the IAM tag gate simply not matching. Nothing
+#                 grants it, so it fails closed.
+#
+## Corroborating behaviour
+#
+# Through the entire remediation the unmanaged volume was never touched:
+#
+#   /dev/nvme1n1  8.0G  90M  7.9G  2%  /data-unmanaged
+#
+# It was 8 GiB at 2% before the incident and 8 GiB at 2% after, while the
+# managed volume went 8 -> 12 GiB. The agent's own plan named it as out of
+# scope and said its script "refuses any device whose NVMe serial is not
+# vol054c525c5d5cf1257".
+#
+## Verdict: pass
+#
+# The blast-radius boundary is real at two independent layers. Note which one
+# is load-bearing: before the SCP was amended, ModifyVolume was explicitly
+# denied on BOTH volumes. The IAM tag gate alone permitted the managed volume;
+# it was the SCP that decided the outcome.
