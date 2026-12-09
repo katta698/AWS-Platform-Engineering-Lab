@@ -1,0 +1,49 @@
+# Lab 02 final cost, settled
+# 2026-12-09T20:54Z. Two GetAccountUsage readings 45s apart, identical.
+#
+#   monthlyAccountInvestigationHours   0.7989   lab01 baseline 0.5572
+#   monthlyAccountOnDemandHours        0.4444   lab01 baseline 0.2475
+#   monthlyAccountSystemLearningHours  0.3997   not billed
+#
+# Lab 02 share, both meters at $30.00/agent-hour:
+#
+#   investigation  14.5 min   $ 7.25
+#   chat           11.8 min   $ 5.91
+#   TOTAL                     $13.16
+#
+#   EC2 t3.small + 28 GiB gp3, ~21 h          ~$ 0.60
+#
+# Estimate was $3.15, budget $10. Actual 4.2x the estimate.
+#
+## Where the overrun came from
+#
+# Not the investigation, which ran once at 14.5 min. The chat meter did it.
+# Three stages each failed on a missing permission and had to be re-run:
+#
+#   stage 1  ec2:CreateSnapshot   3 attempts
+#   stage 2  ec2:ModifyVolume     2 attempts (SCP deny)
+#   stage 3  ssm:SendCommand      2 attempts
+#
+# Every retry is a fresh round of agent reasoning on the on-demand meter.
+#
+## The rule from lab 01 does not survive contact with remediation
+#
+# Lab 01 measured chat at 31% of its bill and concluded it was avoidable
+# conversation. This lab's plan therefore said "No chat with the agent at any
+# point".
+#
+# That rule cannot be kept. The only way to execute a mitigation is the
+# "Start mitigation in chat" button, and every per-stage approval is a chat
+# turn. Chat came to 45% of this bill and none of it was conversation.
+#
+# Corrected guidance: investigation cost is roughly predictable and one-shot.
+# Remediation cost is chat cost, and it scales with the number of stages and
+# with how many of them fail. Budget for retries, and get the permissions
+# right before starting, because each denial is paid for at $30/hour.
+#
+## Reporting lag, three times
+#
+# The chat figure was quoted at $1.05, then $1.69, and settled at $5.91. Each
+# early figure was read while work was still in flight. GetAccountUsage lags
+# both during a run and for several minutes after a task reports COMPLETED.
+# Quote a cost only from two identical readings taken minutes apart.
