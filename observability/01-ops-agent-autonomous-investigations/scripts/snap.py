@@ -41,6 +41,14 @@ PATTERNS = [
     # which together with the role ARN is half an assume-role credential.
     (r"\b[0-9a-f]{32}\b", "*" * 32),
     (r"[A-Za-z0-9+/]{38,}={0,2}", "*" * 40),      # base64 signing secrets / API keys
+    # AWS unique identifiers. A CloudTrail event page prints the temporary
+    # access key id twice (Details panel and userIdentity.accessKeyId) and the
+    # role's principalId in both userIdentity and sessionIssuer. An access key
+    # id is not a secret on its own, but publishing one is still careless, and
+    # the AROA prefix identifies the role uniquely across the account.
+    #   ASIA temporary STS key   AKIA long-lived user key
+    #   AROA role               AIDA user      ANPA/AIPA policy, instance profile
+    (r"\b(ASIA|AKIA|AROA|AIDA|ANPA|AIPA|AGPA)[A-Z0-9]{12,24}\b", "*" * 16),
 ]
 
 # Injected before the screenshot; walks text nodes only so layout is untouched.
