@@ -1,0 +1,48 @@
+# Slots declared in FIGURE_PLAN.md that were not captured, and why.
+#
+# Written after teardown, which is the wrong time.
+# check_figures_before_destroy.py exists to force this list BEFORE the
+# irreversible step; it was not run. The reasons below are real, but four of
+# these were capturable at the time and are only impossible now.
+#
+# ---------------------------------------------------------------------------
+# Impossible: HashiCorp suspended HCP Terraform on 2026-12-09 after finding
+# unauthorized access (HCSEC-2026-64), and it was still down when this lab ran.
+# There was no HCP run to photograph. The week deployed from a local state file
+# instead; main.tf records the deviation.
+01-hcp-runs.png
+02-hcp-variables.png
+#
+# ---------------------------------------------------------------------------
+# Cannot exist. The headline reading -- a first read at 11.6 MB/s -- happens
+# once. Every block fetched from S3 stays fetched, so the same command answers
+# 132 MB/s the second time. A terminal "showing" 11.6 MB/s would have to be
+# staged, and this repo does not stage terminals. The numbers are in
+# results/throughput.json, quoted verbatim from the dd output, and appear as a
+# table in the post. The slot number was reused for a live terminal of
+# something that CAN be re-run: the fields that tell a clone from a restore.
+10-throughput-clone-vs-restore.png
+#
+# ---------------------------------------------------------------------------
+# Capturable at the time, lost to teardown. Each was a real terminal running
+# against the live stack. The underlying evidence survives in results/ -- the
+# payload checksum, the control reading, the three matching hashes and the
+# repeated read. What is missing is the photograph, not the measurement.
+04-payload-written.png
+09-throughput-source.png
+11-checksums-match.png
+12-initialization-complete.png
+#
+# ---------------------------------------------------------------------------
+# Also missing, and never declared as slots, which is its own gap for a
+# console-first lab:
+#
+#   - the Actions menu showing where Copy volume lives
+#   - the bottom of the Copy volume form. Slot 05 is cropped below the KMS
+#     field, so the submit button is not in frame. The post must not claim the
+#     form has no further fields, because the figure does not show that.
+#   - the confirmation after submitting the copy
+#   - the attach dialog for the clone and the restored volume
+#
+# Jay chose not to redeploy to recapture these (2026-12-11). The post is
+# written to claim only what the figures actually show.
