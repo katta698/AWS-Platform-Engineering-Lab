@@ -229,6 +229,32 @@ Two costs are easy to miss:
 - **The first read of a restored volume is slow, not free.** If you want it
   fast you pay for Volume initialization rate, at 100 to 300 MiB/s.
 
+## Which option to reach for
+
+Five ways to get a usable copy. Two of them do not work on clones at all —
+AWS: *"Amazon EBS Provisioned Rate for Volume Initialization and fast
+snapshot restore are not supported for volume copies."*
+
+| Option | Works with | Change zone? | First read | Cost |
+|---|---|---|---|---|
+| **Clone** (Copy volume) | volumes | **No** | Full speed *(measured)* | One-off, per GiB of written blocks |
+| **Plain snapshot restore** | snapshots | Yes | **Slow** — 11.6 MB/s *(measured)* | Free |
+| **Provisioned initialization rate** | snapshots only | Yes | 100–300 MiB/s, predictable | One-off, per GiB of snapshot data |
+| **Fast Snapshot Restore** | snapshots only | Yes | Full speed immediately | **$0.75/hr per snapshot per zone** |
+| **Manual initialization** | both | n/a | Full speed once fully read | Free, but someone waits |
+
+- **FSR is a standing charge, not a per-restore one.** AWS's own worked
+  example is **$540 for one snapshot in one zone for a month**, billed per
+  minute it is *enabled* whether or not you restore anything. Max 5 snapshots
+  per Region. Right for a few known recovery sources; wrong as a default.
+- **Provisioned rate is the middle option** — one-off, sized on the snapshot's
+  data, and AWS quotes within 10% of the requested rate 99% of the time.
+- **Manual initialization is what step 10 of this lab did by accident.** AWS
+  documents `dd if=/dev/xvdf of=/dev/null bs=1M` (or `fio`, which threads and
+  is faster) as the way to initialize a volume by hand. That is the same
+  command used here to *measure* the problem, which is why the second read
+  came back at full speed.
+
 ## What is different in production
 
 - **Clones cannot cross a zone, a Region or — without RAM — an account.** If a
