@@ -186,3 +186,50 @@ Read it as an engineer attempting the lab for the first time:
 
 **Deliver a practical engineering lab, not an exhaustive record of the
 implementation process.**
+
+---
+
+## Two rules about measurements (added Week 31)
+
+The checklist above asks whether measured results are distinguished from
+claims. These two make that concrete, because Week 31 needed both and only
+had one of them by instinct.
+
+### Say which claims are AWS's and which are yours
+
+A lab makes two kinds of statement and a reader cannot tell them apart
+unless you say so:
+
+- **Documented behaviour** — what the vendor says the service does. Quote it,
+  link it, and it holds everywhere.
+- **Observed behaviour** — what happened on your account, your instance, your
+  volume, on one day. It is evidence, not a specification.
+
+Where the two disagree, say so and explain why rather than choosing one.
+Week 31 measured a clone running at full speed during initialization, which
+appears to contradict AWS's documented baseline cap. It does not: the cap is
+the *lowest* of three numbers and the lab's provisioning happened to equal it,
+so no penalty could appear. Writing that down is the difference between a
+finding and a mistake.
+
+### One measurement is not a guarantee
+
+A number from one lab is one instance type, one volume size, one provisioning
+level, one Region, one day. Report it as that.
+
+- Name the conditions next to the number, not in a footnote.
+- Say what the lab **cannot** show. Week 31's figure of 11x is a ratio from a
+  30 GiB `gp3` volume at baseline throughput read by a `t3.large`; a different
+  shape would give a different ratio.
+- **Run a control.** If two measurements agree exactly, suspect the instrument
+  before believing the result — a benchmark without a control cannot tell you
+  which of the two it found. Week 31's source-volume reading is the only
+  reason its comparison means anything.
+
+### Where decisions involve more than two options, draw the matrix
+
+If a reader finishes the lab asking "so which do I use", the lab is not
+finished. Week 31 compared two ways to copy a volume and shipped without
+mentioning the other three, including the one that costs $540 a month. A
+short table of every option, what it works with, and what it costs is worth
+more than another paragraph of prose.
