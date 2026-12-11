@@ -1,0 +1,6 @@
+# Local state only because HCP Terraform was suspended; see main.tf.
+.terraform/
+.terraform.lock.hcl
+terraform.tfstate
+terraform.tfstate.*
+*.tfplan

@@ -26,13 +26,19 @@ terraform {
     }
   }
 
-  cloud {
-    organization = "Katta"
-
-    workspaces {
-      name = "week-31-dev"
-    }
-  }
+  # HCP Terraform is the backend for every other week. It was suspended by
+  # HashiCorp on 2026-12-09 after they found unauthorized access (HCSEC-2026-64)
+  # and was still down when this lab ran, so this week keeps state locally.
+  #
+  #   cloud {
+  #     organization = "Katta"
+  #     workspaces { name = "week-31-dev" }
+  #   }
+  #
+  # Consequences, both recorded in the lab guide rather than hidden: there are
+  # no HCP run or variable figures for this week, and the credentials come from
+  # an assumed role in the shell rather than from OIDC inside a remote run.
+  # Restore the cloud block once HCP is back.
 }
 
 provider "aws" {
@@ -117,12 +123,19 @@ resource "aws_vpc_security_group_egress_rule" "reader_out" {
 }
 
 resource "aws_instance" "reader" {
-  ami                         = data.aws_ami.al2023.id
-  instance_type               = var.instance_type
-  subnet_id                   = data.aws_subnet.chosen.id
-  vpc_security_group_ids      = [aws_security_group.reader.id]
-  iam_instance_profile        = aws_iam_instance_profile.reader.name
-  associate_public_ip_address = false
+  ami                    = data.aws_ami.al2023.id
+  instance_type          = var.instance_type
+  subnet_id              = data.aws_subnet.chosen.id
+  vpc_security_group_ids = [aws_security_group.reader.id]
+  iam_instance_profile   = aws_iam_instance_profile.reader.name
+  # Week 30 found the public IPv4 address cost more than every volume and
+  # snapshot in that lab, so this started as false. That is wrong here: the
+  # default VPC routes to an internet gateway, which does nothing for an
+  # instance with no public IP, so the SSM Agent could not reach Systems
+  # Manager and the instance was unreachable. The alternative is three
+  # interface endpoints (ssm, ssmmessages, ec2messages) at roughly $0.03/hour
+  # against $0.005/hour for the address. Cheap is not the same as free.
+  associate_public_ip_address = true
 
   metadata_options {
     http_tokens = "required" # IMDSv2

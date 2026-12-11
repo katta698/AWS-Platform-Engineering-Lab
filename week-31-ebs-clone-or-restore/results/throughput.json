@@ -1,0 +1,45 @@
+{
+  "test": "time a cold first read of the same 20 GiB payload from three volumes",
+  "method": "dd from the raw device with iflag=direct, page cache dropped first, run on one t3.large so the instance is constant across all three",
+  "instance": "i-0c9a5ada41de40ab3",
+  "instance_type": "t3.large",
+  "all_volumes": "30 GiB gp3, 3000 IOPS, 125 MiB/s provisioned",
+  "readings": [
+    {
+      "volume": "vol-0039b90d4c5b6f7b9",
+      "role": "source (control)",
+      "seconds": 162.582,
+      "mb_per_s": 132,
+      "note": "The control. If this had matched the restore, the instance would have been the bottleneck and the comparison would mean nothing."
+    },
+    {
+      "volume": "vol-005e0cecc4d80924a",
+      "role": "clone, measured while initialization-state was initializing",
+      "seconds": 162.583,
+      "mb_per_s": 132
+    },
+    {
+      "volume": "vol-005e0cecc4d80924a",
+      "role": "clone, measured after initialization completed",
+      "seconds": 162.582,
+      "mb_per_s": 132
+    },
+    {
+      "volume": "vol-0906e3f444bc09a4f",
+      "role": "restored from snapshot, initialization-state initializing",
+      "seconds": 1855.29,
+      "mb_per_s": 11.6
+    },
+    {
+      "volume": "vol-0906e3f444bc09a4f",
+      "role": "restored from snapshot, second read after every block had been touched once",
+      "seconds": 162.582,
+      "mb_per_s": 132,
+      "note": "Identical to the source and the clone. The penalty is paid once, on first touch."
+    }
+  ],
+  "headline": "The restored volume read 11x slower than the clone on first touch, 31 minutes against 2.7 for the same 20 GiB. Read it a second time and it matches exactly. The cost of a restore is not the restore, it is whoever reads it first.",
+  "caveat": "The clone read at the same speed before and after initialization finished. AWS documents a baseline cap of 3000 IOPS and 125 MiB/s during initialization, and these volumes are provisioned at exactly 125 MiB/s, so the cap and the provisioned rate are the same number and no penalty can be observed. On a volume provisioned above baseline the clone would likely be slower while initializing. This lab cannot show that, and does not claim to.",
+  "measured_at": "2026-12-11T03:30:00Z",
+  "status_is_not_a_signal": "initialization-state still reported 'initializing' during the second read, while the volume was already delivering full provisioned throughput. The console showed 'Available' and 'Status check: Okay' throughout. Neither surface tells you whether the data is fast yet; only reading it does."
+}

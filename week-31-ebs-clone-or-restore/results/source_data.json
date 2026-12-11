@@ -1,0 +1,10 @@
+{
+  "source_volume_id": "vol-0039b90d4c5b6f7b9",
+  "instance_id": "i-0c9a5ada41de40ab3",
+  "availability_zone": "us-east-1f",
+  "volume_gib": 30,
+  "payload_gib": 20,
+  "payload_sha256": "1cafe623dcab5fe5ff5dd5b626a63a344ca8364fe3d439c905e41c30cdd56e85",
+  "written_at": "2026-12-11T02:35:00Z",
+  "note": "The checksum is what proves the clone and the restored volume hold the same bytes. The lab compares how fast each one can be read, so the contents must be identical or the comparison is of two different things."
+}

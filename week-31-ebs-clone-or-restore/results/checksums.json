@@ -1,0 +1,11 @@
+{
+  "test": "prove the three volumes hold identical bytes, so the comparison is of speed and nothing else",
+  "payload_gib": 20,
+  "sha256": {
+    "source":  "1cafe623dcab5fe5ff5dd5b626a63a344ca8364fe3d439c905e41c30cdd56e85",
+    "clone":   "1cafe623dcab5fe5ff5dd5b626a63a344ca8364fe3d439c905e41c30cdd56e85",
+    "restore": "1cafe623dcab5fe5ff5dd5b626a63a344ca8364fe3d439c905e41c30cdd56e85"
+  },
+  "match": true,
+  "measured_at": "2026-12-11T03:45:00Z"
+}

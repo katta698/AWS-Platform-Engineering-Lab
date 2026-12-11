@@ -73,3 +73,43 @@ belong with the other recovery material. This week is two tests, not six.
 
 Every console figure needs a session in the **sandbox**, not the management
 account, so capture them through a role switch.
+
+
+---
+
+## What the figures turned out to be, after running it
+
+Three slots changed because the console said something different from what the
+plan assumed. The plan is left above as written; this is what happened.
+
+**Slot 05 is not "the missing field".** The Copy volume form *does* show an
+Availability Zone -- `use1-az5 (us-east-1f)` -- as **static text**, while every
+other field on the form is editable. The subtitle states the rule outright:
+"Instantly create a point-in-time copy of an existing Amazon EBS volume within
+the same Availability Zone." AWS does tell you. It frames the constraint as a
+fact rather than a decision, which is why it gets missed. The figure is
+stronger for it: a field you cannot change beats a field that is not there.
+
+**Slot 07 gained a trap.** The Create-volume-from-snapshot form offers the
+Availability Zone as a dropdown, and it defaults to **us-east-1a** -- not the
+zone the snapshot came from. Accept the default and the restore lands where
+the instance is not.
+
+**Slot 06 shows the opposite of what it was meant to.** The console reports
+"Volume state: Available" and "Status check: Okay" for a clone that
+`describe-volume-status` says is `initializing`. The console never surfaces it,
+so the figure is evidence that the console cannot tell you whether the data is
+ready.
+
+**Slots 09, 11 and 12 have no terminal figure, on purpose.** The headline
+number -- a first read at 11.6 MB/s -- happens once and cannot be recaptured:
+run the same command again and the answer is 132 MB/s, because the blocks have
+been fetched. A terminal "showing" 11.6 MB/s would have to be staged. The
+numbers appear as a table in the post and verbatim in
+`results/throughput.json`; slot 10 became a live terminal of something that
+*can* be re-run, namely the fields that tell a clone from a restore.
+
+**Slots 01, 02 and 14 are absent.** HCP Terraform was suspended by HashiCorp on
+2026-12-09 (HCSEC-2026-64) and was still down, so this week deployed from a
+local state file and there is no HCP run to photograph. The cost figure follows
+once the bill settles.
