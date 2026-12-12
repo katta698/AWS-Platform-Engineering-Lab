@@ -235,7 +235,7 @@ Five ways to get a usable copy. Two of them do not work on clones at all —
 AWS: *"Amazon EBS Provisioned Rate for Volume Initialization and fast
 snapshot restore are not supported for volume copies."*
 
-| Option | Works with | Change zone? | First read | Cost |
+| Option | Works with | Changes zone | First read | Cost |
 |---|---|---|---|---|
 | **Clone** (Copy volume) | volumes | **No** | Full speed *(measured)* | One-off, per GiB of written blocks |
 | **Plain snapshot restore** | snapshots | Yes | **Slow** — 11.6 MB/s *(measured)* | Free |
