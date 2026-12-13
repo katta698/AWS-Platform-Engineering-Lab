@@ -6,7 +6,7 @@ restored from a snapshot — and a timed cold read of all three.
 
 | | |
 |---|---|
-| **Cost** | COST_PENDING |
+| **Cost** | **$0.18** (plus $0.054 of AWS Config recording that is not this lab's) |
 | **Provisioning** | Terraform ≥ 1.10, **local state** (see below), sandbox account |
 | **Region** | us-east-1 |
 
@@ -219,7 +219,31 @@ would have taken its snapshots too.
 
 ## Cost
 
-COST_PENDING
+**$0.18**, read from Cost Explorer on 13 December for usage on 11 December.
+The sandbox carries other work, so these are the lines that day added over
+the day before:
+
+| Usage type | Cost | Quantity |
+|---|---|---|
+| `BoxUsage:t3.large` | **$0.1431** | 1.72 hours |
+| `EBS:VolumeClone` | $0.0161 | 20.07 GiB |
+| `EBS:VolumeUsage.gp3` | $0.0141 | 0.177 GB-month |
+| `USE1-PublicIPv4:InUseAddress` | $0.0075 | 1.50 hours |
+| `EBS:SnapshotUsage` | $0.0040 | 0.081 GB-month incremental |
+| **Total** | **$0.1848** | |
+| `ConfigurationItemRecorded` | $0.0540 | 19 items — **not this lab's** |
+
+- **The clone cost more than the volume it created** — $0.0161 against
+  $0.0141. `EBS:VolumeClone` is its own line, billed on the source's written
+  blocks at the moment of the copy.
+- **The instrument cost 8x the subject.** The `t3.large` doing the reading was
+  $0.1431; every storage line together was $0.0417.
+- **AWS Config cost more than all the storage.** `projectebs-recorder`, from
+  separate work in this account, records and bills every lab that runs here.
+- **Read the bill twice.** The first reading, 12 December, was $0.3164 for the
+  day and carried **no snapshot line at all**; `EBS:SnapshotUsage` only
+  appeared in the 13 December reading. A single reading would have published a
+  number that was $0.0155 short and a claim that snapshots cost nothing.
 
 Two costs are easy to miss:
 
