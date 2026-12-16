@@ -11,6 +11,7 @@
         "rds:PurchaseReservedDBInstancesOffering",
         "elasticache:PurchaseReservedCacheNodesOffering",
         "redshift:PurchaseReservedNodeOffering",
+        "redshift-serverless:CreateReservation",
         "opensearch:PurchaseReservedInstanceOffering",
         "dynamodb:PurchaseReservedCapacityOfferings",
         "savingsplans:CreateSavingsPlan",
