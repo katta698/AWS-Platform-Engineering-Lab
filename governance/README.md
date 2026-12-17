@@ -56,6 +56,19 @@ Run from the sandbox member account, 2026-11-22:
 | `ec2:CreateVolume` 200 GiB gp3 | `UnauthorizedOperation` |
 | `ec2:CreateVolume` io2, 20,000 IOPS | `UnauthorizedOperation` |
 | `ec2:CreateVolume` io1 | `UnauthorizedOperation` |
+| `redshift-serverless:CreateReservation` 8 RPU | `AccessDeniedException` — *explicit deny in a service control policy: p-yd6z0ky3* (added 2026-12-17) |
+
+The Redshift reservation attempt used a deliberately invalid offering ID, so
+an allow would have failed validation rather than buying a one-year RPU
+commitment. Authorization is evaluated before request validation, which is
+what makes that test safe to run at all: `AccessDeniedException` proves the
+deny, and the alternative outcome purchases nothing.
+
+**An SCP cannot cap Redshift Serverless capacity.** The service defines only
+tag and resource-identifier condition keys -- `namespaceId`, `workgroupId`,
+`snapshotId` and similar. There is no RPU or base-capacity key, so a statement
+written to deny a large workgroup would attach without error and never fire.
+The ceiling has to be a Max RPU-hours usage limit on the workgroup itself.
 | `ec2:CreateVolume` 8 GiB gp3 | Allowed — the lab size still works |
 | `ec2:ModifyVolume` 8 GiB &rarr; 200 GiB | `UnauthorizedOperation` |
 | `ec2:CreateVolume` io2a, Adaptive | `UnauthorizedOperation` |
