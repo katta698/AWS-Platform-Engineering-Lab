@@ -2,7 +2,11 @@
   "question": "AWS says 'You don't incur charges when the data warehouse is idle.' Is that true?",
   "source": "sys_serverless_usage, read as the namespace admin 2026-12-17",
   "answer": "Yes -- and the interesting cost is somewhere else.",
-  "idle_gaps_with_zero_billed_intervals_minutes": [44, 47, 70],
+  "idle_gaps_with_zero_billed_intervals_minutes": [
+    44,
+    47,
+    70
+  ],
   "billed_intervals": 11,
   "total_intervals_recorded": 15,
   "charged_rpu_seconds": 5280,
@@ -18,5 +22,13 @@
     "So the bill was 12.8x the compute actually used. Not because of idle time, but because small ad-hoc queries each round up to a full minute of the whole warehouse."
   ],
   "what_this_means": "Serverless suits bursty analytics with real gaps. It punishes a trickle of tiny queries arriving a few minutes apart -- each one wakes the whole warehouse for a minimum minute.",
-  "caveat": "One workgroup at 8 RPU over one afternoon. The shape holds; the ratio depends on query size and arrival pattern."
+  "caveat": "One workgroup at 8 RPU over one afternoon. The shape holds; the ratio depends on query size and arrival pattern.",
+  "bill_reading": {
+    "read": "2026-12-18, Cost Explorer, for usage on 2026-12-17",
+    "redshift_unblended_usd": 0.0,
+    "redshift_net_unblended_usd": 0.0,
+    "redshift_usage_quantity": 0,
+    "whole_account_that_day_usd": 0.0771,
+    "note": "The trial credit does not appear as a discount against a charge -- the charge never arrives. Redshift is absent from the bill entirely. The 5,280 charged RPU-seconds are visible only in the warehouse's own usage view; converting them at the published rate is a rate card, not an invoice."
+  }
 }
