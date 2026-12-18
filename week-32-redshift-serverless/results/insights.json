@@ -1,0 +1,66 @@
+{
+  "source": "AWS public sample dataset s3://redshift-downloads/tickit/, loaded 2026-12-17",
+  "scale": {
+    "sales_rows": 172455,
+    "events": 8797,
+    "users": 49989,
+    "total_revenue_usd": 110764703,
+    "events_with_sales": 8512
+  },
+  "top_events_by_revenue": [
+    {
+      "event": "Mamma Mia!",
+      "revenue_usd": 1135454
+    },
+    {
+      "event": "Spring Awakening",
+      "revenue_usd": 972855
+    },
+    {
+      "event": "The Country Girl",
+      "revenue_usd": 910563
+    },
+    {
+      "event": "Macbeth",
+      "revenue_usd": 862580
+    },
+    {
+      "event": "Jersey Boys",
+      "revenue_usd": 811877
+    }
+  ],
+  "revenue_share_by_event_decile_pct": {
+    "1": 21.5,
+    "2": 15.6,
+    "3": 13.1,
+    "4": 11.3,
+    "5": 9.9,
+    "6": 8.6,
+    "7": 7.4,
+    "8": 6.1,
+    "9": 4.5,
+    "10": 1.8
+  },
+  "top_months_by_revenue_usd": {
+    "2008-03": 10772340,
+    "2008-10": 10726368,
+    "2008-07": 10454528,
+    "2008-08": 10399149
+  },
+  "what_the_numbers_say": [
+    "Not hit-driven. The best-selling event is 1% of revenue, and the top tenth of events carries 21.5% -- a long tail, not a blockbuster business.",
+    "Not seasonal. The best and fourth-best months differ by 3.6%.",
+    "Both answers argue against the obvious cost-cutting move: dropping the long tail of small events would remove most of the catalogue and most of the revenue."
+  ],
+  "caveat": "One sample dataset, one year of sales. The shape of the answer is real; the numbers are not a forecast for any other marketplace.",
+  "query_timing_observed": {
+    "first_run_ms": 25991,
+    "identical_second_run_ms": 8,
+    "query_ids": [
+      409219,
+      409253
+    ],
+    "note": "The same query, same data, same workgroup: 26 seconds then 8 ms. Redshift served the second from its result cache. Any timing taken without accounting for that is measuring the cache, not the warehouse -- the same trap Week 31 caught with its control reading.",
+    "billing_consequence": "A cached result consumes no RPU time, so repeat questions are free as well as fast."
+  }
+}

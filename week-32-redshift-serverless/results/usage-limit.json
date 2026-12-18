@@ -1,0 +1,18 @@
+{
+  "question": "AWS says a usage limit is 'always honored and enforced'. Does it actually stop anything?",
+  "limit": {"usage_type": "serverless-compute", "amount_rpu_hours": 2,
+            "period": "daily", "breach_action": "deactivate",
+            "console_wording": "Turn off user queries"},
+  "answer": "Yes. It refused the same query that had worked an hour earlier.",
+  "evidence": {
+    "error_text": "ERROR: Query reached usage limit",
+    "elapsed": "0 seconds -- refused before any compute was used",
+    "query_that_was_refused": "the top-events-by-revenue query from figure 09, unchanged"
+  },
+  "three_things_worth_knowing": [
+    "The workgroup still reports AVAILABLE. get-workgroup returns status AVAILABLE while every real query is refused -- the same gap Week 31 found between what the console says and what is true.",
+    "Trivial statements still run. 'select 1' succeeded after the limit was reached; the refusal applies to queries that would consume compute.",
+    "It blocks your own observability too. sys_serverless_usage could no longer be read once the limit was hit, so the table that tells you how much you have used is unavailable exactly when you want it."
+  ],
+  "operational_note": "breach_action deactivate is a real stop, not a warning. For production, 'log' or 'emit-metric' plus an alarm gives you the signal without taking the warehouse away from everyone."
+}
