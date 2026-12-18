@@ -1,0 +1,15 @@
+# Slots declared in FIGURE_PLAN.md that were not captured, and why.
+# Written BEFORE teardown this week, which is the point of the gate.
+#
+# ---------------------------------------------------------------------------
+# Covered by a better figure. Slot 03 was the "Try Redshift Serverless free
+# trial" button -- an offer. Slot 05 shows the trial actually intact at
+# $300.00 of $300.00 with its expiry date, alongside the running workgroup,
+# which proves the same thing and more.
+03-free-trial-offer.png
+#
+# ---------------------------------------------------------------------------
+# Redundant. Slot 08 was Query Editor v2 with the tables loaded. Slots 09 and
+# 10 show the same editor with the same tree AND a real answer on screen, so
+# an empty editor adds nothing a reader needs.
+08-query-editor-loaded.png
