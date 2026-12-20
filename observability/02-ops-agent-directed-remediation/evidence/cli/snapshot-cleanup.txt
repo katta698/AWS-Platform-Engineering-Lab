@@ -1,0 +1,28 @@
+# Expired pre-grow snapshot deleted from the spoke account
+# 2026-12-20T17:10Z  (us-east-1, ent-wkld-dev-sandbox)
+#
+# Kept deliberately at teardown so the blog posts could be written against a
+# live artifact. Both are published, and the snapshot's own expires tag was ten
+# days past, so it is removed here. The evidence that matters survives it: the
+# CloudTrail record of the agent calling CreateSnapshot, which is what the lab
+# was measuring. The blocks were never the proof.
+
+$ aws ec2 describe-snapshots --owner-ids self --region us-east-1 --profile workload
+snap-03b0f2fdb491841d7  8  2026-12-09T19:58:45.889000+00:00
+  obs02-data-managed before grow to 12 GiB (obs02-data-disk-high)
+  lab=obs-02  obs02-plan=pre-grow-20261209  expires=2026-12-10
+
+$ aws ec2 delete-snapshot --snapshot-id snap-03b0f2fdb491841d7 --region us-east-1 --profile workload
+
+$ aws ec2 describe-snapshots --owner-ids self --region us-east-1 --profile workload
+(no snapshots remain)
+
+$ aws ec2 describe-snapshots --snapshot-ids snap-03b0f2fdb491841d7 --region us-east-1 --profile workload
+An error occurred (InvalidSnapshot.NotFound): The snapshot 'snap-03b0f2fdb491841d7' does not exist.
+
+# The spoke carries no volumes and no instances either, so nothing from obs-02
+# remains in it. What is still live is in the hub and was left on purpose: the
+# agent space, the ops-agent-alarm-bridge Lambda, its EventBridge rule, and the
+# webhook secret those two read. Lab 03 branch B needs that bridge -- there is
+# still no native EventBridge target for an agent space -- so rebuilding it to
+# save $0.40/month would be a poor trade.
