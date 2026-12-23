@@ -7,7 +7,7 @@ anything you would see while auditing.
 
 | | |
 |---|---|
-| **Cost** | COST_PENDING |
+| **Cost** | **$0.0007** (Athena $0.0004, S3 $0.0003; Lake Formation and Glue both $0.00) |
 | **Provisioning** | Terraform ≥ 1.10 via HCP Terraform, sandbox account |
 | **Region** | us-east-1 |
 
@@ -174,7 +174,18 @@ administrators.
 
 ## Cost
 
-COST_PENDING
+**$0.0007**, read from Cost Explorer twice on 2026-12-23 for usage on
+2026-12-22.
+
+| Line | Cost | What it was |
+|---|---|---|
+| `DataScannedInTB` | $0.0004 | Athena, every query in the lab |
+| S3 requests and storage | $0.0003 | Six rows of CSV, and Athena's output |
+| AWS Lake Formation | **$0.00** | Permissions are free |
+| AWS Glue | **$0.00** | 160 catalogue requests, inside the free million |
+
+The largest line on the account that day was $0.0100 of Cost Explorer API
+calls — reading the bill cost fourteen times more than running the lab.
 
 Lake Formation charges nothing for permissions. Glue's Data Catalog is free
 for the first million objects and million requests. Athena is $5/TB with a
