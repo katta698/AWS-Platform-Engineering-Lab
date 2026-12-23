@@ -46,4 +46,14 @@ $ aws organizations describe-policy --policy-id p-********
 
 # Saved verbatim to scp-original-p-********.json so teardown restores exactly
 # what was here, byte for byte, rather than something that looks equivalent.
-# sha256 61559af956c1276218f14ced30a4a5f433944503d3c0bb41f36851befe58e35e
+#
+# sha256 59df0576c796cd6b1dbdb84e67468334cf164b5c3ddee00191697865d09bd4d1
+#   LF line endings, no trailing newline. Both qualifiers are load-bearing.
+#   The first hash recorded here was 61559af9..., taken from the same content
+#   saved through Python's open(path,"w") on Windows, which turns every 
+ into
+#   
+. A second party checking the live policy got a different hash, ruled
+#   out seven formatting variants, and correctly refused to proceed -- the file
+#   was identical and the hash was not. Record the normalisation with the hash
+#   or the hash cannot be checked by anyone else.
