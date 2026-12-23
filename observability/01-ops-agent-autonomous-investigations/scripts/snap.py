@@ -37,6 +37,12 @@ PATTERNS = [
     (r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b",
      "********-****-****-****-************"),                           # Azure/GUIDs
     (r"\bdev\d{6}\b", "devXXXXXX"),                                     # ServiceNow PDI
+    # Atlassian site name. It is the tenant identifier and appears in the URL
+    # bar and the breadcrumb of every Jira capture, so masking the API token
+    # alone is not enough. Matched before the token pattern because the token
+    # prefix is also a word character run.
+    (r"\b[a-z0-9][a-z0-9-]{1,61}\.atlassian\.net\b", "********.atlassian.net"),
+    (r"\bATATT[A-Za-z0-9_\-=]{20,}", "*" * 24),                         # Jira API token
     # 32-hex secrets: Datadog API keys and the AWS integration External ID,
     # which together with the role ARN is half an assume-role credential.
     (r"\b[0-9a-f]{32}\b", "*" * 32),
