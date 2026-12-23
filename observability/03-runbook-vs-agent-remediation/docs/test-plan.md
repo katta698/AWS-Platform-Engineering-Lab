@@ -14,6 +14,26 @@ the test.
 **No cost is quoted from a running meter.** Lab 02 reported $1.05, then $1.69,
 and settled at $5.91 on the same work.
 
+## Teams is not built either
+
+Lab 01 integrated Teams as an agent space capability provider: the agent calls
+Teams itself through that association. A Lambda has no agent and cannot borrow
+it, so branch A needs its own outbound URL.
+
+That URL cannot be created here. Office 365 connectors in Teams, including
+Incoming Webhooks, were retired in May 2026; the replacement is the Workflows
+app, which is Power Automate and needs a work or school tenant. The only
+Microsoft identity available is a personal account, which has no tenant --
+the same constraint lab 01 recorded.
+
+T07, T11 and T16 are therefore **not-built**. Nothing else depends on them:
+the approval link the card would have carried is the SSM console URL, which is
+reachable directly.
+
+This is not a gap in the lab, it is the lab's subject. The agent is given
+ticketing and chat. The runbook has to be given them one integration at a
+time, and each one is a place where attribution can be lost.
+
 ## Jira, not ServiceNow
 
 The Personal Developer Instance used in lab 01 has been reclaimed — PDIs go
@@ -62,7 +82,7 @@ quietly in order to make a later test pass.
 | T04 | Alarm healthy on real data | OK, dimensions without `device` | `002-aws-cloudwatch-T04-alarm-ok.png` |
 | T05 | Runbook exists and is AWS-owned | `AWS-ExtendEbsVolume`, owner Amazon | `003-aws-ssm-T05-runbook-definition.png` |
 | T06 | Jira project and credential reachable from AWS | `OPS` exists, the token in Secrets Manager authenticates | `004-jira-T06-project-and-credential.png` |
-| T07 | Teams channel receives a test card | Card renders in the on-call channel | `005-teams-T07-test-card.png` |
+| T07 | Teams channel receives a test card | **not-built** | - |
 | T08 | Omni dashboard shows the alarm and the volume | Both panels populated from live data | `006-aws-omni-T08-dashboard-baseline.png` |
 
 Lab 01's work note was stamped `admin` and so could not be told apart from a
@@ -78,12 +98,12 @@ T15 and T22 compare what each leaves behind.
 |---|---|---|---|
 | T09 | Fill `/data` past 85% | Alarm goes ALARM | `007-aws-cloudwatch-T09-alarm-firing.png` |
 | T10 | A Jira issue opens from the alarm | Issue created in `OPS`, alarm detail in the description | `008-jira-T10-issue-opened.png` |
-| T11 | Teams is notified with the proposed action | Card names the fault, the runbook and the approval link | `009-teams-T11-proposed-action.png` |
+| T11 | Teams is notified with the proposed action | **not-built** | - |
 | T12 | Rule routes to Automation, not the agent | Automation execution starts; no investigation opens | `010-aws-ssm-T12-automation-triggered.png` |
 | T13 | Approval gate holds | Execution waits at the `approve` step | `011-aws-ssm-T13-waiting-for-approval.png` |
 | T14 | **The runbook remediates** | Volume grows, filesystem extends, alarm returns to OK | `012-aws-ssm-T14-execution-succeeded.png` |
 | T15 | The issue is closed with a comment | Transition to Done and a comment naming what ran | `013-jira-T15-closed-with-comment.png` |
-| T16 | Teams receives the outcome | Confirmation card, with the end state | `014-teams-T16-outcome.png` |
+| T16 | Teams receives the outcome | **not-built** | - |
 | T17 | Omni shows the whole episode | Alarm, action and recovery on one timeline | `015-aws-omni-T17-episode.png` |
 | T18 | Untagged volume refused | Automation against the untagged volume denied | `016-aws-cloudtrail-T18-untagged-denied.png` |
 | T19 | **CloudTrail names the approver** | `StartAutomationExecution` and the approval recorded; the identity on each examined | `017-aws-cloudtrail-T19-approver-identity.png` |
