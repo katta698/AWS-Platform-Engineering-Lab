@@ -1,0 +1,39 @@
+# Jira Cloud stood up as the ticketing system for lab 03
+# 2026-12-23T16:08Z
+#
+# ServiceNow was the plan. The lab 01 Personal Developer Instance has been
+# reclaimed -- PDIs go after ten days idle -- and ServiceNow has had PDI
+# provisioning under maintenance since November, with no support channel. Jira
+# Cloud Free replaces it. The agent reaches it through Atlassian's remote MCP
+# server rather than a native provider, which is the more useful path to
+# document anyway: it is how any tool AWS does not natively support gets in.
+
+$ aws secretsmanager describe-secret --secret-id obs03/jira-api-token --region us-east-1
+Name    obs03/jira-api-token
+Tags    lab=obs-03
+Created 2026-12-23T10:07:59-06:00
+
+# Shape checked without printing the value: valid JSON, keys [email, token],
+# token carries the ATATT prefix, 192 characters.
+
+$ curl -H "Authorization: Basic ***" .../rest/api/3/myself
+displayName: Jayanth Katta
+accountType: atlassian | active: True
+
+$ curl -X POST .../rest/api/3/project  -d '{"key":"OPS", ...}'
+created: OPS | id 10002
+
+$ curl .../rest/api/3/issue/createmeta?projectKeys=OPS
+Task      | id 10012 | subtask False
+Sub-task  | id 10013 | subtask True
+
+$ curl .../rest/api/3/project/OPS/statuses
+Task -> Done, To Do
+
+# The default "My Kanban Project" (KAN) is left alone. A dedicated project
+# keeps the published screenshots free of sample data, and OPS carries only
+# what the lab creates.
+#
+# To Do and Done are the only statuses this template ships. Enough to prove the
+# ticket opens and closes; an In Progress step would need a workflow edit and
+# proves nothing extra.
