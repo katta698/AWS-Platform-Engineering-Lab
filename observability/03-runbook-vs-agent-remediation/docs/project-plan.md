@@ -9,7 +9,7 @@
 | Agent space | Reuse `obs02-remediation-space`. It survived lab 02's teardown, costs nothing at rest, and reusing it keeps the comparison honest |
 | Remediation A | `AWS-ExtendEbsVolume`, an AWS-owned SSM Automation runbook, with an approval step |
 | Remediation B | Ops Agent, exactly as lab 02 ran it |
-| Ticketing | ServiceNow, on both branches |
+| Ticketing | Jira Cloud Free, on both branches. ServiceNow was the plan; its PDI is gone |
 | Notification | Microsoft Teams, on both branches |
 | Dashboard | CloudWatch Omni |
 | Detection | CloudWatch alarm only. Datadog is designed, not built |
