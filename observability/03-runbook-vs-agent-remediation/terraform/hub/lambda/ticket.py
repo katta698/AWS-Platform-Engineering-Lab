@@ -125,19 +125,31 @@ def on_alarm(detail):
 
     # The issue key rides on the execution as a tag, so the completion event
     # can find its ticket without this function keeping any state.
+    #
+    # The ticket is already open by this point, so a failed start has to say
+    # so on the ticket. Four permission failures during setup each left an
+    # orphan issue that claimed remediation was under way when nothing was
+    # running -- worse than no ticket, because it reads as handled.
     ssm = _spoke("ssm")
-    ex = ssm.start_automation_execution(
-        DocumentName=RUNBOOK,
-        Parameters={
-            "VolumeId": [MANAGED_VOLUME],
-            "SizeGib": [GROW_TO_GIB],
-            "MountPoint": [MOUNT_POINT],
-            "InstanceId": [INSTANCE_ID],
-            "AutomationAssumeRole": [AUTOMATION_ROLE_ARN],
-        },
-        Tags=[{"Key": "jira-issue", "Value": key},
-              {"Key": "lab", "Value": "obs-03"}],
-    )
+    try:
+        ex = ssm.start_automation_execution(
+            DocumentName=RUNBOOK,
+            Parameters={
+                "VolumeId": [MANAGED_VOLUME],
+                "SizeGib": [GROW_TO_GIB],
+                "MountPoint": [MOUNT_POINT],
+                "InstanceId": [INSTANCE_ID],
+                "AutomationAssumeRole": [AUTOMATION_ROLE_ARN],
+            },
+            Tags=[{"Key": "jira-issue", "Value": key},
+                  {"Key": "lab", "Value": "obs-03"}],
+        )
+    except Exception as e:                                        # noqa: BLE001
+        _jira("POST", f"/issue/{key}/comment", {"body": _adf(
+            f"Could not start {RUNBOOK}: {e}. No remediation is running.")})
+        _teams(f"Runbook did not start: {name}",
+               [f"**{key}** is open but nothing is remediating", str(e)])
+        raise
     eid = ex["AutomationExecutionId"]
     print(f"started {eid}")
 
