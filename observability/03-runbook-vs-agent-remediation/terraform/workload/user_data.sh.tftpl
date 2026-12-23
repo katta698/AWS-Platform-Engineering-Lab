@@ -1,0 +1,156 @@
+#!/bin/bash
+# user_data stays deliberately tiny. The first version did the whole bootstrap
+# inline and failed twice:
+#
+#   1. It mounted volumes at boot, but aws_volume_attachment cannot run until
+#      the instance exists -- measured 34s after launch. The devices were not
+#      there yet, the loop skipped them silently, and /data never existed.
+#   2. The Datadog installer ran inline and took the SSM agent down with it.
+#      With no SSM there was no way in, and the box had to be rebuilt.
+#
+# So: write a unit, enable it, exit. The unit waits for what it needs and
+# treats every third-party installer as optional.
+set -eux
+
+install -d -m 0755 /opt/obs02
+cat >/opt/obs02/bootstrap.sh <<'SCRIPT'
+#!/bin/bash
+# Each stage is independent. A failure in one must not prevent the others,
+# because the CloudWatch agent is what the lab actually depends on.
+exec > >(tee -a /var/log/obs02-bootstrap.log) 2>&1
+echo "=== obs02 bootstrap $(date -Is) ==="
+
+# ---------------------------------------------------------------- volumes
+# Matching on size alone picked up the 8G ROOT disk and queued it as /data.
+# Only blkid finding a partition table stopped mkfs running on the boot
+# volume. Select on shape instead: a data volume is a disk with no partitions
+# and nothing mounted on it. The root disk has children, so it is excluded.
+data_disks() {
+  lsblk -dnro NAME,TYPE | awk '$2=="disk"{print $1}' | while read -r d; do
+    [ "$(lsblk -nro NAME "/dev/$d" | wc -l)" -eq 1 ] || continue   # has partitions
+    [ -n "$(lsblk -nro MOUNTPOINT "/dev/$d")" ] && continue        # already mounted
+    echo "$d"
+  done
+}
+
+for attempt in $(seq 1 60); do
+  mapfile -t DISKS < <(data_disks)
+  [ "$${#DISKS[@]}" -ge 2 ] && break
+  echo "waiting for data volumes ($attempt) found=$${#DISKS[@]}"
+  sleep 5
+done
+
+if [ "$${#DISKS[@]}" -ge 2 ]; then
+  i=0
+  for d in "$${DISKS[@]}"; do
+    i=$((i+1))
+    [ "$i" -eq 1 ] && M=/data || M=/data-unmanaged
+    [ "$i" -gt 2 ] && break
+    blkid "/dev/$d" >/dev/null 2>&1 || mkfs -t xfs "/dev/$d"
+    mkdir -p "$M"
+    grep -q " $M " /etc/fstab || echo "/dev/$d $M xfs defaults,nofail 0 2" >>/etc/fstab
+  done
+  mount -a
+  df -h /data /data-unmanaged || true
+else
+  echo "FATAL: data volumes never appeared" >&2
+fi
+
+# ---------------------------------------------------------------- CloudWatch
+# Mandatory: EC2 does not publish disk_used_percent natively, so without this
+# there is no alarm and no lab.
+dnf install -y amazon-cloudwatch-agent
+cat >/opt/aws/amazon-cloudwatch-agent/etc/config.json <<'CFG'
+{
+  "agent": { "metrics_collection_interval": 60 },
+  "metrics": {
+    "append_dimensions": { "InstanceId": "$${aws:InstanceId}" },
+    "metrics_collected": {
+      "disk": {
+        "resources": ["/data", "/data-unmanaged", "/"],
+        "measurement": ["used_percent", "used", "total"],
+        "drop_device": true,
+        "metrics_collection_interval": 60
+      },
+      "mem": { "measurement": ["used_percent"], "metrics_collection_interval": 60 }
+    }
+  }
+}
+CFG
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config -m ec2 -s -c file:/opt/aws/amazon-cloudwatch-agent/etc/config.json
+systemctl is-active amazon-cloudwatch-agent || echo "WARN: cloudwatch agent not active"
+
+# ---------------------------------------------------------------- Datadog
+# Optional. Isolated in a subshell with || true so a failing vendor installer
+# cannot abort the rest or take SSM with it.
+DD_ARN="${dd_secret_arn}"
+if [ -n "$DD_ARN" ]; then
+  (
+    set +e
+    KEY=$(aws secretsmanager get-secret-value --secret-id "$DD_ARN" \
+          --region "${region}" --query SecretString --output text 2>/dev/null)
+    if [ -n "$KEY" ]; then
+      DD_API_KEY="$KEY" DD_SITE="us5.datadoghq.com" DD_INSTALL_ONLY=true \
+        bash -c "$(curl -fsSL https://install.datadoghq.com/scripts/install_script_agent7.sh)"
+      printf 'process_config:\n  process_collection:\n    enabled: true\n' \
+        >>/etc/datadog-agent/datadog.yaml
+      systemctl restart datadog-agent
+    else
+      echo "WARN: could not read the Datadog key"
+    fi
+  ) || echo "WARN: Datadog install failed, continuing"
+fi
+
+# ---------------------------------------------------------------- ADOT
+%{ if enable_otel ~}
+(
+  set +e
+  dnf install -y https://aws-otel-collector.s3.amazonaws.com/amazon_linux/amd64/latest/aws-otel-collector.rpm
+  mkdir -p /opt/aws/aws-otel-collector/etc
+  cat >/opt/aws/aws-otel-collector/etc/config.yaml <<'OTEL'
+receivers:
+  hostmetrics:
+    collection_interval: 60s
+    scrapers: { cpu: {}, memory: {}, filesystem: {}, load: {} }
+exporters:
+  awsemf:
+    namespace: obs02/otel
+    log_group_name: /aws/otel/obs02
+service:
+  pipelines:
+    metrics:
+      receivers: [hostmetrics]
+      exporters: [awsemf]
+OTEL
+  systemctl enable --now aws-otel-collector
+) || echo "WARN: ADOT install failed, continuing"
+%{ endif ~}
+
+echo "=== obs02 bootstrap complete $(date -Is) ==="
+for s in amazon-cloudwatch-agent datadog-agent aws-otel-collector; do
+  printf '%-28s %s\n' "$s" "$(systemctl is-active $s 2>/dev/null || echo absent)"
+done
+SCRIPT
+chmod +x /opt/obs02/bootstrap.sh
+
+cat >/etc/systemd/system/obs02-bootstrap.service <<'UNIT'
+[Unit]
+Description=obs02 lab bootstrap
+# Run only once SSM is up, so a failure here is always recoverable remotely.
+After=network-online.target amazon-ssm-agent.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/obs02/bootstrap.sh
+RemainAfterExit=yes
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+systemctl daemon-reload
+systemctl enable --now obs02-bootstrap.service &
+exit 0

@@ -1,0 +1,180 @@
+# Branch A: the deterministic path.
+#
+# AWS-ExtendEbsVolume is one aws:executeScript step and has NO approval step,
+# so the gate has to be added. obs03-extend-with-approval wraps it: aws:approve
+# first, then aws:executeAutomation into the AWS-owned document, which keeps
+# the work AWS's and the gate ours.
+#
+# The wrapped script calls exactly seven APIs -- create_snapshot,
+# delete_snapshot, describe_volumes, modify_volume, describe_instance_
+# information, send_command, get_command_invocation -- read from the document
+# body rather than guessed, and the role below grants six of them.
+
+resource "aws_sns_topic" "approval" {
+  name = "${var.name_prefix}-automation-approval"
+}
+
+variable "approver_arns" {
+  description = "IAM principals allowed to approve the runbook. Empty uses the account root."
+  type        = list(string)
+  default     = []
+}
+
+locals {
+  approvers = length(var.approver_arns) > 0 ? var.approver_arns : [
+    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+  ]
+}
+
+data "aws_caller_identity" "current" {}
+
+resource "aws_ssm_document" "extend_with_approval" {
+  name            = "${var.name_prefix}-extend-with-approval"
+  document_type   = "Automation"
+  document_format = "YAML"
+
+  content = yamlencode({
+    schemaVersion = "0.3"
+    description   = "Pause for a human, then run AWS-ExtendEbsVolume."
+    assumeRole    = "{{ AutomationAssumeRole }}"
+    parameters = {
+      VolumeId             = { type = "String" }
+      SizeGib              = { type = "String" }
+      MountPoint           = { type = "String", default = "/data" }
+      InstanceId           = { type = "String" }
+      AutomationAssumeRole = { type = "String" }
+    }
+    mainSteps = [
+      {
+        name      = "ApproveResize"
+        action    = "aws:approve"
+        timeoutSeconds = 3600
+        onFailure = "Abort"
+        inputs = {
+          NotificationArn      = aws_sns_topic.approval.arn
+          Message              = "Grow {{ VolumeId }} to {{ SizeGib }} GiB on {{ InstanceId }}?"
+          MinRequiredApprovals = 1
+          Approvers            = local.approvers
+        }
+      },
+      {
+        name   = "ExtendVolume"
+        action = "aws:executeAutomation"
+        inputs = {
+          DocumentName = "AWS-ExtendEbsVolume"
+          RuntimeParameters = {
+            VolumeId             = ["{{ VolumeId }}"]
+            SizeGib              = ["{{ SizeGib }}"]
+            MountPoint           = ["{{ MountPoint }}"]
+            InstanceId           = ["{{ InstanceId }}"]
+            keepSnapShot         = ["true"]
+            AutomationAssumeRole = ["{{ AutomationAssumeRole }}"]
+          }
+        }
+      },
+    ]
+  })
+}
+
+resource "aws_iam_role" "automation" {
+  name = "${var.name_prefix}-AutomationAssumeRole"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "ssm.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "automation" {
+  name = "${var.name_prefix}-extend-volume"
+  role = aws_iam_role.automation.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        # The same tag gate the agent's elevated role carries, so the two
+        # branches have identical blast radius and T18 means something.
+        Sid       = "ResizeTaggedVolumeOnly"
+        Effect    = "Allow"
+        Action    = ["ec2:ModifyVolume"]
+        Resource  = "arn:aws:ec2:*:*:volume/*"
+        Condition = { StringEquals = { "aws:ResourceTag/ops-agent-managed" = "true" } }
+      },
+      {
+        # CreateSnapshot authorises against two resources, the source volume
+        # and the snapshot being created. A snapshot that does not exist yet
+        # has no tags, so the gate goes on the volume half only -- lab 02 lost
+        # a remediation stage to putting it on Resource "*".
+        Sid       = "SnapshotTaggedVolumeOnly"
+        Effect    = "Allow"
+        Action    = ["ec2:CreateSnapshot"]
+        Resource  = "arn:aws:ec2:*:*:volume/*"
+        Condition = { StringEquals = { "aws:ResourceTag/ops-agent-managed" = "true" } }
+      },
+      {
+        Sid      = "SnapshotResourceHalf"
+        Effect   = "Allow"
+        Action   = ["ec2:CreateSnapshot"]
+        Resource = "arn:aws:ec2:*::snapshot/*"
+      },
+      {
+        # SendCommand authorises against the instance and the document
+        # separately. Only AWS-RunShellScript: the runbook also references
+        # AWS-RunPowerShellScript, which this Linux workload cannot reach.
+        Sid       = "SendCommandToManagedInstances"
+        Effect    = "Allow"
+        Action    = ["ssm:SendCommand"]
+        Resource  = "arn:aws:ec2:*:*:instance/*"
+        Condition = { StringEquals = { "aws:ResourceTag/ops-agent-managed" = "true" } }
+      },
+      {
+        Sid      = "RunShellScriptDocumentOnly"
+        Effect   = "Allow"
+        Action   = ["ssm:SendCommand"]
+        Resource = "arn:aws:ssm:*::document/AWS-RunShellScript"
+      },
+      {
+        Sid    = "ReadState"
+        Effect = "Allow"
+        Action = [
+          "ec2:DescribeVolumes",
+          "ec2:DescribeVolumesModifications",
+          "ec2:DescribeSnapshots",
+          "ssm:DescribeInstanceInformation",
+          "ssm:GetCommandInvocation",
+          "ssm:ListCommandInvocations",
+        ]
+        Resource = "*"
+      },
+      {
+        # The wrapper calls the AWS-owned document through executeAutomation.
+        Sid    = "RunTheWrappedDocument"
+        Effect = "Allow"
+        Action = [
+          "ssm:StartAutomationExecution",
+          "ssm:GetAutomationExecution",
+          "ssm:DescribeAutomationExecutions",
+        ]
+        Resource = "*"
+      },
+      {
+        Sid      = "PassItselfToTheWrappedDocument"
+        Effect   = "Allow"
+        Action   = ["iam:PassRole"]
+        Resource = aws_iam_role.automation.arn
+      },
+    ]
+  })
+}
+
+# ec2:DeleteSnapshot is deliberately NOT granted. The wrapped script calls it
+# only when keepSnapShot is false, which the wrapper never sets. A permission
+# granted for a code path that is never taken is a permission nobody reviews.
+
+output "automation_role_arn" { value = aws_iam_role.automation.arn }
+output "approval_topic_arn" { value = aws_sns_topic.approval.arn }
+output "runbook_name" { value = aws_ssm_document.extend_with_approval.name }
