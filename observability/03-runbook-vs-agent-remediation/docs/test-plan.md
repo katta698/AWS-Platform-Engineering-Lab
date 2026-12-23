@@ -28,56 +28,71 @@ found all three of that lab's denials in seconds.
 
 T02 is expected to **fail the remediation**, deliberately. The SCP
 `CostGuardrail-DenyExpensive` was restored at the end of lab 02 and denies
-`ec2:ModifyVolume` with `Resource: "*"`. Confirming that it blocks the runbook
-exactly as it blocked the agent is the point — the guardrail is not
-agent-specific, and that is worth demonstrating rather than asserting.
+`ec2:ModifyVolume` unconditionally. The decision on whether to exempt the tagged
+volume is taken once, in the open, with the denial already recorded — not
+quietly in order to make a later test pass.
 
 ---
 
 ## Phase 1 — baseline
 
-| ID | Objective | Expected | Screenshots |
+| ID | Objective | Expected | Evidence |
 |---|---|---|---|
 | T03 | Workload redeployed | Instance running, two volumes, one tagged | `001-aws-ec2-T03-volumes-and-tags.png` |
 | T04 | Alarm healthy on real data | OK, dimensions without `device` | `002-aws-cloudwatch-T04-alarm-ok.png` |
-| T05 | Runbook exists and is AWS-owned | `AWS-ExtendEbsVolume`, owner Amazon, one step | `003-aws-ssm-T05-runbook-definition.png` |
+| T05 | Runbook exists and is AWS-owned | `AWS-ExtendEbsVolume`, owner Amazon | `003-aws-ssm-T05-runbook-definition.png` |
+| T06 | ServiceNow integration user exists and is not `admin` | A named account, scoped to incident write | `004-servicenow-T06-integration-user.png` |
+| T07 | Teams channel receives a test card | Card renders in the on-call channel | `005-teams-T07-test-card.png` |
+| T08 | Omni dashboard shows the alarm and the volume | Both panels populated from live data | `006-aws-omni-T08-dashboard-baseline.png` |
+
+T06 exists because of lab 01, where the agent's work note was stamped `admin`
+and so could not be told apart from a human edit. Without a named integration
+user, T19 cannot be measured at all.
 
 ---
 
 ## Phase 2 — branch A, the deterministic path
 
-| ID | Objective | Expected | Screenshots |
+| ID | Objective | Expected | Evidence |
 |---|---|---|---|
-| T06 | Fill `/data` past 85% | Alarm goes ALARM | `004-aws-cloudwatch-T06-alarm-firing.png` |
-| T07 | Rule routes to Automation, not the agent | Automation execution starts; no investigation opens | `005-aws-ssm-T07-automation-triggered.png` |
-| T08 | Approval gate holds | Execution waits at the `approve` step | `006-aws-ssm-T08-waiting-for-approval.png` |
-| T09 | **The runbook remediates** | Volume grows, filesystem extends, alarm returns to OK | `007-aws-ssm-T09-execution-succeeded.png` |
-| T10 | **CloudTrail names the approver** | `StartAutomationExecution` and the approval recorded; identity examined | `008-aws-cloudtrail-T10-approver-identity.png` |
-| T11 | Untagged volume refused | Automation against the untagged volume denied | `009-aws-cloudtrail-T11-untagged-denied.png` |
+| T09 | Fill `/data` past 85% | Alarm goes ALARM | `007-aws-cloudwatch-T09-alarm-firing.png` |
+| T10 | A ServiceNow incident opens from the alarm | Incident created, priority set, alarm detail in the description | `008-servicenow-T10-incident-opened.png` |
+| T11 | Teams is notified with the proposed action | Card names the fault, the runbook and the approval link | `009-teams-T11-proposed-action.png` |
+| T12 | Rule routes to Automation, not the agent | Automation execution starts; no investigation opens | `010-aws-ssm-T12-automation-triggered.png` |
+| T13 | Approval gate holds | Execution waits at the `approve` step | `011-aws-ssm-T13-waiting-for-approval.png` |
+| T14 | **The runbook remediates** | Volume grows, filesystem extends, alarm returns to OK | `012-aws-ssm-T14-execution-succeeded.png` |
+| T15 | The incident is closed with a work note | State change and work note written by the integration user | `013-servicenow-T15-closed-with-note.png` |
+| T16 | Teams receives the outcome | Confirmation card, with the end state | `014-teams-T16-outcome.png` |
+| T17 | Omni shows the whole episode | Alarm, action and recovery on one timeline | `015-aws-omni-T17-episode.png` |
+| T18 | Untagged volume refused | Automation against the untagged volume denied | `016-aws-cloudtrail-T18-untagged-denied.png` |
+| T19 | **CloudTrail names the approver** | `StartAutomationExecution` and the approval recorded; the identity on each examined | `017-aws-cloudtrail-T19-approver-identity.png` |
 
-**T10 is the comparison that matters.** Lab 02 proved the agent carries
-`sourceIdentity` into the target account on both allowed and denied calls. If
-the Automation path does not, then the cheaper route is also the less
-auditable one, and that trade belongs in the write-up rather than buried.
+**T19 is the comparison that matters.** Lab 02 proved the agent carries
+`sourceIdentity` into the spoke's CloudTrail on both allowed and denied calls.
+Whether an SSM Automation approval does the same is unknown, and if it does not,
+the cheap path is cheaper and less accountable.
 
-**T11 must pass.** If `AutomationAssumeRole` is over-scoped, the deterministic
-path has a wider blast radius than the agent for a fraction of the cost, which
-is the worst of both.
+**T18 must pass.** If `AutomationAssumeRole` is over-scoped, the deterministic
+path has a wider blast radius than the agent it is being compared against, and
+the comparison is void.
+
+**T15 and T19 together answer H6.** A closed ticket proves the chain completes;
+the identity on the work note and on the CloudTrail entry proves whether anyone
+can tell who authorised it six months later.
 
 ---
 
 ## Phase 3 — branch B, the agent, for comparison only
 
-| ID | Objective | Expected | Screenshots |
+| ID | Objective | Expected | Evidence |
 |---|---|---|---|
-| T12 | A fault with no matching rule reaches the agent | Investigation opens; no Automation runs | `010-aws-opsagent-T12-escalated.png` |
-| T13 | Agent reaches a cause the runbook could not encode | A finding that is diagnosis, not a lookup | `011-aws-opsagent-T13-finding.png` |
+| T20 | A fault with no matching rule reaches the agent | Investigation opens; no Automation runs | `018-aws-opsagent-T20-escalated.png` |
+| T21 | Agent reaches a cause the runbook could not encode | A finding that is diagnosis, not a lookup | `019-aws-opsagent-T21-finding.png` |
+| T22 | The agent's ServiceNow write is approval-gated and attributed | Approval card, then a work note under the named identity | `020-servicenow-T22-agent-note.png` |
 
-T13 is the honest case **for** the agent. A runbook can only fix what was
-predicted; lab 02's agent correlated CloudTrail against the metric and
-concluded the disk had stopped growing, which changed the right remedy. If T13
-produces nothing of that kind, the agent's value in this shape is weaker than
-lab 02 implied.
+T22 repeats lab 01's result on purpose. It is the control for T15: the same
+ticket, written two ways, so the attribution difference is measured rather than
+argued.
 
 ---
 
@@ -85,13 +100,16 @@ lab 02 implied.
 
 | ID | Objective | Evidence |
 |---|---|---|
-| T14 | Cost, both branches, settled | `evidence/cli/T14-cost-comparison.txt` |
-| T15 | Latency, alarm to recovery, both branches | same file |
-| T16 | Attribution quality, both branches | same file |
+| T23 | Cost, both branches, settled | `evidence/cli/T23-cost-comparison.txt` |
+| T24 | Latency, alarm to recovery, both branches | same file |
+| T25 | Attribution quality, both branches | same file |
+| T26 | Chain completeness, both branches | same file |
 
-Latency is wall-clock from the alarm's `StateUpdatedTimestamp` to the alarm
-returning to OK. Both branches wait on the same EBS optimisation window, so
-**H3 may well fail** and the runbook may be no faster — only cheaper.
+**H3 may well fail** and the runbook may be no faster — only cheaper. EBS
+resizes wait on the same optimisation window whoever asked for it.
+
+T26 records, for each branch, which of the seven links in the chain fired
+without help: detect, ticket, notify, decide, act, close, view.
 
 ---
 
@@ -99,12 +117,15 @@ returning to OK. Both branches wait on the same EBS optimisation window, so
 
 | ID | Objective | Status |
 |---|---|---|
-| T17 | Datadog monitor into EventBridge | **not-tested** |
+| T27 | Datadog monitor into EventBridge | **not-tested** |
 
-The Datadog console could not be signed into during lab 02 and nothing has
-changed. The `@awseventbridge-<bus>` leg is documented in the write-up as a
-design, explicitly marked as not built. Lab 01 claimed a Datadog correlation
-that never happened; this will not repeat it.
+The Datadog trial ended around 2026-12-16 and the console could not be signed
+into during lab 02. The integration is designed and documented. Lab 01 claimed a
+Datadog capability that was registered and never queried; repeating that is
+worse than an empty row.
+
+No Grafana test exists. A workspace charges one editor licence whether or not
+anyone signs in, and it would keep charging after teardown.
 
 ---
 
@@ -112,19 +133,15 @@ that never happened; this will not repeat it.
 
 | ID | Objective |
 |---|---|
-| T18 | Teardown, with the SCP left exactly as found |
-| T19 | Cost verified 48h later, two readings |
-
----
+| T28 | Teardown, with the SCP left exactly as found |
+| T29 | ServiceNow incident left closed, integration user credential rotated |
+| T30 | Cost verified 48h later, two readings |
 
 ## Pre-cleanup gate
 
-- [ ] Every test has a status, including not-tested with a reason
-- [ ] Every listed screenshot exists and is readable
-- [ ] `describe-volumes` before and after
-- [ ] Raw CloudTrail for T10 and T11
-- [ ] Automation execution history exported
-- [ ] No credentials, account IDs or key identifiers visible in any screenshot
-- [ ] SCP confirmed back to its original unconditional form
+**No `--yes` on teardown.** Confirm every screenshot and CLI capture is written
+and redacted before anything is destroyed, and confirm the SCP is back in the
+state Phase 0 found it in — reverted first, verified second, as in lab 02.
 
-**No `--yes` on teardown.**
+Account IDs, tenant GUIDs, the ServiceNow instance name and the Teams webhook
+URL are masked in every published artefact.
