@@ -7,12 +7,28 @@
 
 resource "aws_iam_role" "starter" {
   name = "${var.name_prefix}-automation-starter"
+
+  # Trusts the hub account and pins the role in a condition, rather than
+  # naming the role as the principal. IAM validates that a principal ARN
+  # exists, and the hub's Lambda role cannot exist yet -- it needs this
+  # account's volume and instance ids, which are outputs of this apply:
+  #
+  #   MalformedPolicyDocument: Invalid principal in policy:
+  #   "AWS":"arn:aws:iam::<hub>:role/obs03-ticket"
+  #
+  # aws:PrincipalArn is evaluated at call time, so it grants no more than the
+  # direct form and breaks the ordering cycle.
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Principal = { AWS = "arn:aws:iam::${var.hub_account_id}:role/${var.name_prefix}-ticket" }
+      Principal = { AWS = "arn:aws:iam::${var.hub_account_id}:root" }
       Action    = "sts:AssumeRole"
+      Condition = {
+        ArnEquals = {
+          "aws:PrincipalArn" = "arn:aws:iam::${var.hub_account_id}:role/${var.name_prefix}-ticket"
+        }
+      }
     }]
   })
 }
