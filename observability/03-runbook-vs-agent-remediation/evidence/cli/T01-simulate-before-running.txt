@@ -1,0 +1,49 @@
+# T01 / T02 -- simulate the permissions before spending anything
+# 2026-12-23T16:52Z  (us-east-1, ent-wkld-dev-sandbox)
+#
+# Lab 02 spent its entire budget overrun on three permission failures found one
+# at a time, mid-run, each after an approval had already been given. The
+# simulator sees all of them for nothing. It is worth being explicit about why
+# that works, because it is not obvious: the IAM policy simulator evaluates
+# "statements in identity-based policies, service control policies (SCPs)
+# including their condition keys and resource scoping" (SimulatePrincipalPolicy
+# API reference). An SCP denial is therefore visible before the call is made,
+# which is exactly the failure lab 02 hit last and understood slowest.
+
+$ aws iam simulate-principal-policy --profile workload \
+    --policy-source-arn arn:aws:iam::************:role/OrganizationAccountAccessRole \
+    --action-names ec2:ModifyVolume ec2:CreateSnapshot \
+                   ec2:DescribeVolumesModifications ssm:SendCommand \
+    --resource-arns "*"
+
+  ec2:ModifyVolume                  explicitDeny   matched: (none)
+  ec2:CreateSnapshot                allowed        matched: IAM Policy
+  ec2:DescribeVolumesModifications  allowed        matched: IAM Policy
+  ssm:SendCommand                   allowed        matched: IAM Policy
+
+# T02: pass. The principal is OrganizationAccountAccessRole -- full administrator
+# in the spoke. An administrator denied an action, with no IAM statement matched,
+# is an SCP and nothing else. The guardrail that stopped the agent in lab 02 is
+# intact and will stop the runbook in exactly the same way.
+#
+# This is the lab's first real result and it arrived before a single resource
+# existed: the deterministic path is not privileged. An SSM Automation runbook
+# written by AWS, run by a role scoped to one tagged volume, is refused by the
+# same organizational control that refused an autonomous agent. Cheapness buys
+# no exemption.
+#
+# T01 is deliberately left incomplete here. The simulation above uses an
+# administrator as a stand-in, which answers "does the SCP fire" but not "is
+# AutomationAssumeRole scoped correctly", because that role does not exist yet.
+# T01 is re-run against the real role once it is created, and the result
+# appended below rather than replacing this one.
+
+## SCP state at the start of the lab
+
+$ aws organizations describe-policy --policy-id p-********
+  CostGuardrail-DenyExpensive, 10 statements
+  DenyVolumeResize: Deny ec2:ModifyVolume on Resource "*", no condition
+
+# Saved verbatim to scp-original-p-********.json so teardown restores exactly
+# what was here, byte for byte, rather than something that looks equivalent.
+# sha256 61559af956c1276218f14ced30a4a5f433944503d3c0bb41f36851befe58e35e
