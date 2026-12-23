@@ -1,0 +1,204 @@
+"""Branch A's ticket and notification leg.
+
+Invoked by EventBridge on two kinds of event:
+
+  CloudWatch Alarm State Change -> open a Jira issue, post to Teams, and start
+                                   the approval runbook in the spoke
+  SSM Automation step status    -> comment on the issue and move it to Done
+
+The agent gets ticketing and chat as agent-space capability providers. A
+runbook gets neither, so everything here is the cost of giving the cheap path
+the same chain -- which is what H6 measures.
+
+Credentials come from Secrets Manager by ARN. The Jira issue key is carried in
+the Automation execution's tag rather than a database, so there is no state to
+keep between the two invocations.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import urllib.error
+import urllib.request
+
+import boto3
+
+JIRA_SITE = os.environ["JIRA_SITE"]              # kattajayant.atlassian.net
+JIRA_PROJECT = os.environ["JIRA_PROJECT"]        # OPS
+JIRA_SECRET_ARN = os.environ["JIRA_SECRET_ARN"]
+TEAMS_SECRET_ARN = os.environ.get("TEAMS_SECRET_ARN", "")
+SPOKE_ROLE_ARN = os.environ["SPOKE_ROLE_ARN"]
+RUNBOOK = os.environ["RUNBOOK_NAME"]
+AUTOMATION_ROLE_ARN = os.environ["AUTOMATION_ROLE_ARN"]
+MANAGED_VOLUME = os.environ["MANAGED_VOLUME_ID"]
+INSTANCE_ID = os.environ["INSTANCE_ID"]
+GROW_TO_GIB = os.environ.get("GROW_TO_GIB", "12")
+MOUNT_POINT = os.environ.get("MOUNT_POINT", "/data")
+
+secrets = boto3.client("secretsmanager")
+sts = boto3.client("sts")
+
+_cache: dict[str, dict] = {}
+
+
+def _secret(arn):
+    if arn not in _cache:
+        _cache[arn] = json.loads(
+            secrets.get_secret_value(SecretId=arn)["SecretString"])
+    return _cache[arn]
+
+
+def _jira(method, path, body=None):
+    cred = _secret(JIRA_SECRET_ARN)
+    auth = base64.b64encode(
+        f"{cred['email']}:{cred['token']}".encode()).decode()
+    req = urllib.request.Request(
+        f"https://{JIRA_SITE}/rest/api/3{path}",
+        method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={"Authorization": f"Basic {auth}",
+                 "Content-Type": "application/json",
+                 "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else {}
+    except urllib.error.HTTPError as e:
+        # Jira returns the reason in the body; the status alone says nothing
+        # useful about which field it rejected.
+        print(f"jira {method} {path} -> {e.code}: {e.read()[:400]}")
+        raise
+
+
+def _adf(text):
+    """Jira's v3 API takes Atlassian Document Format, not a plain string."""
+    return {"type": "doc", "version": 1, "content": [
+        {"type": "paragraph", "content": [{"type": "text", "text": text}]}]}
+
+
+def _teams(title, lines):
+    if not TEAMS_SECRET_ARN:
+        print("no Teams webhook configured, skipping notification")
+        return
+    url = _secret(TEAMS_SECRET_ARN)["url"]
+    card = {
+        "@type": "MessageCard",
+        "@context": "https://schema.org/extensions",
+        "summary": title,
+        "themeColor": "D13438",
+        "title": title,
+        "text": "  \n".join(lines),
+    }
+    req = urllib.request.Request(
+        url, method="POST", data=json.dumps(card).encode(),
+        headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        print(f"teams -> {r.status}")
+
+
+def _spoke(service):
+    c = sts.assume_role(RoleArn=SPOKE_ROLE_ARN,
+                        RoleSessionName="obs03-ticket")["Credentials"]
+    return boto3.client(
+        service,
+        aws_access_key_id=c["AccessKeyId"],
+        aws_secret_access_key=c["SecretAccessKey"],
+        aws_session_token=c["SessionToken"])
+
+
+def on_alarm(detail):
+    name = detail["alarmName"]
+    reason = detail.get("state", {}).get("reason", "")
+
+    issue = _jira("POST", "/issue", {"fields": {
+        "project": {"key": JIRA_PROJECT},
+        "issuetype": {"name": "Task"},
+        "summary": f"{name}: /data above threshold",
+        "description": _adf(
+            f"CloudWatch alarm {name} entered ALARM.\n\n{reason}\n\n"
+            f"Volume {MANAGED_VOLUME} on {INSTANCE_ID}. "
+            f"Routed to runbook {RUNBOOK}, which pauses for approval."),
+    }})
+    key = issue["key"]
+    print(f"opened {key}")
+
+    # The issue key rides on the execution as a tag, so the completion event
+    # can find its ticket without this function keeping any state.
+    ssm = _spoke("ssm")
+    ex = ssm.start_automation_execution(
+        DocumentName=RUNBOOK,
+        Parameters={
+            "VolumeId": [MANAGED_VOLUME],
+            "SizeGib": [GROW_TO_GIB],
+            "MountPoint": [MOUNT_POINT],
+            "InstanceId": [INSTANCE_ID],
+            "AutomationAssumeRole": [AUTOMATION_ROLE_ARN],
+        },
+        Tags=[{"Key": "jira-issue", "Value": key},
+              {"Key": "lab", "Value": "obs-03"}],
+    )
+    eid = ex["AutomationExecutionId"]
+    print(f"started {eid}")
+
+    _teams(f"Disk alarm: {name}", [
+        f"**{key}** opened in Jira",
+        f"Volume `{MANAGED_VOLUME}` on `{INSTANCE_ID}`",
+        f"Runbook `{RUNBOOK}` is **waiting for approval**",
+        reason,
+        f"Approve: https://console.aws.amazon.com/systems-manager/automation/"
+        f"execution/{eid}",
+    ])
+    return {"issue": key, "execution": eid}
+
+
+def on_automation(detail):
+    eid = detail.get("automation-execution-id") or detail.get("ExecutionId")
+    status = detail.get("status") or detail.get("Status")
+    ssm = _spoke("ssm")
+    ex = ssm.describe_automation_executions(Filters=[
+        {"Key": "ExecutionId", "Values": [eid]}])["AutomationExecutionMetadataList"]
+    if not ex:
+        print(f"no execution {eid}")
+        return {}
+    tags = {t["Key"]: t["Value"] for t in ex[0].get("Tags", [])}
+    key = tags.get("jira-issue")
+    if not key:
+        print(f"execution {eid} carries no jira-issue tag, nothing to close")
+        return {}
+
+    _jira("POST", f"/issue/{key}/comment",
+          {"body": _adf(f"Runbook {RUNBOOK} finished: {status}. "
+                        f"Execution {eid}.")})
+
+    if status == "Success":
+        ts = _jira("GET", f"/issue/{key}/transitions")["transitions"]
+        done = next((t for t in ts if t["name"].lower() == "done"), None)
+        if done:
+            _jira("POST", f"/issue/{key}/transitions",
+                  {"transition": {"id": done["id"]}})
+            print(f"{key} -> Done")
+        else:
+            print(f"no Done transition on {key}: {[t['name'] for t in ts]}")
+
+    _teams(f"Runbook {status}", [
+        f"**{key}** updated", f"Execution `{eid}`", f"Status **{status}**"])
+    return {"issue": key, "status": status}
+
+
+def lambda_handler(event, context):
+    print(json.dumps(event)[:1500])
+    detail = event.get("detail", {})
+    dt = event.get("detail-type", "")
+
+    if dt == "CloudWatch Alarm State Change":
+        if detail.get("state", {}).get("value") != "ALARM":
+            print("not ALARM, ignoring")
+            return {"skipped": "not ALARM"}
+        return on_alarm(detail)
+
+    if dt.startswith("EC2 Automation"):
+        return on_automation(detail)
+
+    print(f"unhandled detail-type {dt!r}")
+    return {"skipped": dt}

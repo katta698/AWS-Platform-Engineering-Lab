@@ -1,0 +1,16 @@
+region           = "us-east-1"
+expires          = "2027-01-31"
+spoke_account_id = "555555555555"
+
+# Atlassian site host only, never a credential.
+jira_site    = "example.atlassian.net"
+jira_project = "OPS"
+
+# Secrets Manager ARNs. The Lambda reads these at run time; the values never
+# appear in terraform, state or an environment variable.
+jira_secret_arn  = "arn:aws:secretsmanager:us-east-1:555555555555:secret:obs03/jira-api-token-xxxxxx"
+teams_secret_arn = ""
+
+# From the workload outputs.
+managed_volume_id = "vol-xxxxxxxxxxxxxxxxx"
+instance_id       = "i-xxxxxxxxxxxxxxxxx"
