@@ -1,0 +1,22 @@
+# Slots declared in FIGURE_PLAN.md that were not captured, and why.
+# Written BEFORE teardown.
+#
+# ---------------------------------------------------------------------------
+# Cannot be photographed without leaking an identifier. Slot 11 was the grant
+# that AWS refuses -- SELECT with simple column filtering to a principal that
+# already holds INSERT. The refusal is real and recorded verbatim in
+# results/filter-bypass.json:
+#
+#   InvalidInputException: Permissions modification is invalid.
+#
+# A terminal capture needs the principal ARN on the command line, and
+# capture_terminal.py refuses the frame because the account ID appears in the
+# trace. It is right to refuse: redacting a picture afterwards only removes
+# what someone thought to look for. The console route exists but needs a
+# ten-click walk through the grant wizard that photographs the form, not the
+# refusal.
+#
+# The finding does not depend on the figure. It is the asymmetry: the guard
+# fires for simple column filtering and does not fire for data cells filters,
+# and both halves are recorded as commands and responses.
+11-reverse-order-refused.png

@@ -1,0 +1,85 @@
+{
+  "question": "AWS documents that fine-grained filters stop applying if the principal also holds INSERT, ALTER, DELETE or DROP. Does that really happen, and is anything said at the time?",
+  "answer": "Yes, and nothing is said. The filter keeps existing, the grant keeps existing, and every restricted value is returned.",
+  "measured": "2026-12-22, us-east-1, Athena engine v3 against a Lake Formation managed table",
+  "principal": "week33-regional-hr",
+  "query": "SELECT * FROM week33_people.employees;",
+  "before_insert_grant": {
+    "columns": [
+      "id",
+      "full_name",
+      "region",
+      "email"
+    ],
+    "rows": 2,
+    "salary_visible": false,
+    "regions_visible": [
+      "emea"
+    ]
+  },
+  "after_insert_grant": {
+    "columns": [
+      "id",
+      "full_name",
+      "region",
+      "email",
+      "salary"
+    ],
+    "rows": 6,
+    "salary_visible": true,
+    "regions_visible": [
+      "emea",
+      "apac",
+      "amer"
+    ]
+  },
+  "still_configured_afterwards": {
+    "data_cells_filter": {
+      "name": "emea-no-salary",
+      "excluded_columns": [
+        "salary"
+      ],
+      "row_filter": "region='emea'"
+    },
+    "select_grant_on_filter": "SELECT",
+    "table_grant": "INSERT"
+  },
+  "findings": [
+    "One extra permission that has nothing to do with reading turned off both column and row filtering at once. Six salaries and two extra regions became visible to a principal whose only read grant was the filtered one.",
+    "AWS accepted the INSERT grant without warning or error, even though the docs say a principal with SELECT on a subset of columns cannot be granted INSERT. The documented refusal did not fire for a data cells filter.",
+    "Nothing in the configuration changed to show it. The filter still excludes salary, still restricts rows to region='emea', and the SELECT grant on that filter still exists. Reading the configuration afterwards tells you the data is protected. It is not.",
+    "There is no combined view. list-permissions on the table shows INSERT; list-permissions on the filter shows SELECT. Neither answers 'what can this principal actually see'."
+  ],
+  "caveat": "One table, one principal, Athena engine v3. The mechanism is documented by AWS, so the behaviour is not specific to this lab; the silence around it is what the lab measured.",
+  "the_guard_fires_for_one_mechanism_only": {
+    "measured": "2026-12-22",
+    "simple_column_filtering": {
+      "what": "grant SELECT with TableWithColumns ExcludedColumnNames to a principal already holding INSERT",
+      "result": "REFUSED",
+      "error": "InvalidInputException: Permissions modification is invalid."
+    },
+    "data_cells_filter": {
+      "what": "grant INSERT to a principal already holding SELECT on a data cells filter",
+      "result": "ACCEPTED silently",
+      "effect": "column and row filtering both stopped applying"
+    },
+    "why_it_matters": "AWS documents a guard that refuses mixing column filtering with write permissions, and that guard does fire -- for simple column filtering. It does not fire for data cells filters, which are the newer mechanism and the only one offering row and cell security. The more capable feature is the one without the safety net."
+  },
+  "reversible": "Revoking INSERT restored the filter immediately: 2 rows, no salary. The bypass is evaluated per query, so nothing persists to find afterwards.",
+  "teardown_notes": {
+    "two_things_terraform_destroy_could_not_finish_alone": [
+      "Revoking the SELECT grant failed with 'InvalidInputException: Cell Filter not found'. The grant had in fact already been revoked in AWS while the filter still existed, so state and reality disagreed in both directions at once. Removing the stale grant from state let the destroy continue.",
+      "Deregistering the S3 location failed with 'Must manually delete service-linked role to deregister last S3 location.' Lake Formation will not release the last registered location while AWSServiceRoleForLakeFormationDataAccess exists, and Terraform does not delete it. Deleting the role by hand, then re-running the destroy, completed it."
+    ],
+    "verified_after": {
+      "glue_databases": 0,
+      "lf_registered_locations": 0,
+      "lf_admins": 0,
+      "week33_buckets": 0,
+      "week33_iam_roles": 0,
+      "lake_formation_service_linked_role": "deleted",
+      "athena_workgroups": "1 (the pre-existing default, as found)"
+    },
+    "why_it_matters": "A data lake is the kind of thing left running by accident. The last S3 location cannot be deregistered by the tool that registered it, so an automated teardown stops half-done and reports an error that names a role most people have never heard of."
+  }
+}
