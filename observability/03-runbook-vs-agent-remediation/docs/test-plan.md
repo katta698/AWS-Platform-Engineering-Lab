@@ -14,22 +14,25 @@ the test.
 **No cost is quoted from a running meter.** Lab 02 reported $1.05, then $1.69,
 and settled at $5.91 on the same work.
 
-## ServiceNow is blocked at the start of this lab
+## Jira, not ServiceNow
 
-The Personal Developer Instance used in lab 01 has been reclaimed — PDIs are
-reclaimed after ten days idle, and there is no instance left to wake. New
-instances cannot be provisioned either: ServiceNow has had PDI infrastructure
-under maintenance since November 2026, with instances still stuck on 19 December,
-and there is no support channel for PDI.
+The Personal Developer Instance used in lab 01 has been reclaimed — PDIs go
+after ten days idle, and there is nothing left to wake. New ones cannot be
+provisioned either: ServiceNow has had PDI infrastructure under maintenance
+since November 2026, with instances still stuck on 19 December, and there is no
+support channel for PDI.
 
-T06, T10, T15, T22 and T29 therefore start as **blocked**, with the reason
-recorded rather than worked around. They are run, unchanged, when provisioning
-returns.
+Jira Cloud Free takes its place on both branches. Branch A writes through the
+REST API from a Lambda. Branch B cannot: Jira is not one of the agent's native
+capability providers, so the agent reaches it through Atlassian's remote MCP
+server — which is the more useful thing to document anyway, because it is how
+any tool AWS does not natively support gets in at all.
 
-The lab proceeds without them. Twenty-five of the thirty tests do not touch
-ServiceNow, and the attribution question survives: T19 asks whether CloudTrail
-names the approver, which is where attribution is *proved*. The ticket is only
-where it is displayed.
+T22 therefore carries a risk the ServiceNow version did not. Lab 01's three dead
+ends included an MCP path, and the Atlassian server signs in with OAuth 2.1,
+which an agent space may not be able to complete unattended. If it cannot, T22
+is recorded as failed and the branch B ticket is cited from lab 01 instead, with
+the cross-system caveat stated rather than hidden.
 
 ---
 
@@ -58,14 +61,14 @@ quietly in order to make a later test pass.
 | T03 | Workload redeployed | Instance running, two volumes, one tagged | `001-aws-ec2-T03-volumes-and-tags.png` |
 | T04 | Alarm healthy on real data | OK, dimensions without `device` | `002-aws-cloudwatch-T04-alarm-ok.png` |
 | T05 | Runbook exists and is AWS-owned | `AWS-ExtendEbsVolume`, owner Amazon | `003-aws-ssm-T05-runbook-definition.png` |
-| T06 | ServiceNow integration user exists and is not `admin` **(blocked: no PDI)** | A named account, scoped to incident write | `004-servicenow-T06-integration-user.png` |
+| T06 | Jira project and credential reachable from AWS | `OPS` exists, the token in Secrets Manager authenticates | `004-jira-T06-project-and-credential.png` |
 | T07 | Teams channel receives a test card | Card renders in the on-call channel | `005-teams-T07-test-card.png` |
 | T08 | Omni dashboard shows the alarm and the volume | Both panels populated from live data | `006-aws-omni-T08-dashboard-baseline.png` |
 
-T06 exists because of lab 01, where the agent's work note was stamped `admin`
-and so could not be told apart from a human edit. Without a named integration
-user, T15 and T22 compare two writes that look identical, and H6 is unanswerable
-from the ticket side.
+Lab 01's work note was stamped `admin` and so could not be told apart from a
+human edit. The two Jira writes must be distinguishable for H6 to mean anything:
+branch A's comes from the API token, branch B's from the agent through MCP, and
+T15 and T22 compare what each leaves behind.
 
 ---
 
@@ -74,12 +77,12 @@ from the ticket side.
 | ID | Objective | Expected | Evidence |
 |---|---|---|---|
 | T09 | Fill `/data` past 85% | Alarm goes ALARM | `007-aws-cloudwatch-T09-alarm-firing.png` |
-| T10 | A ServiceNow incident opens from the alarm **(blocked: no PDI)** | Incident created, priority set, alarm detail in the description | `008-servicenow-T10-incident-opened.png` |
+| T10 | A Jira issue opens from the alarm | Issue created in `OPS`, alarm detail in the description | `008-jira-T10-issue-opened.png` |
 | T11 | Teams is notified with the proposed action | Card names the fault, the runbook and the approval link | `009-teams-T11-proposed-action.png` |
 | T12 | Rule routes to Automation, not the agent | Automation execution starts; no investigation opens | `010-aws-ssm-T12-automation-triggered.png` |
 | T13 | Approval gate holds | Execution waits at the `approve` step | `011-aws-ssm-T13-waiting-for-approval.png` |
 | T14 | **The runbook remediates** | Volume grows, filesystem extends, alarm returns to OK | `012-aws-ssm-T14-execution-succeeded.png` |
-| T15 | The incident is closed with a work note **(blocked: no PDI)** | State change and work note written by the integration user | `013-servicenow-T15-closed-with-note.png` |
+| T15 | The issue is closed with a comment | Transition to Done and a comment naming what ran | `013-jira-T15-closed-with-comment.png` |
 | T16 | Teams receives the outcome | Confirmation card, with the end state | `014-teams-T16-outcome.png` |
 | T17 | Omni shows the whole episode | Alarm, action and recovery on one timeline | `015-aws-omni-T17-episode.png` |
 | T18 | Untagged volume refused | Automation against the untagged volume denied | `016-aws-cloudtrail-T18-untagged-denied.png` |
@@ -106,7 +109,7 @@ can tell who authorised it six months later.
 |---|---|---|---|
 | T20 | A fault with no matching rule reaches the agent | Investigation opens; no Automation runs | `018-aws-opsagent-T20-escalated.png` |
 | T21 | Agent reaches a cause the runbook could not encode | A finding that is diagnosis, not a lookup | `019-aws-opsagent-T21-finding.png` |
-| T22 | The agent's ServiceNow write is approval-gated and attributed **(blocked: no PDI)** | Approval card, then a work note under the named identity | `020-servicenow-T22-agent-note.png` |
+| T22 | The agent writes to Jira through the Atlassian MCP server | Approval card, then a comment the agent authored | `020-jira-T22-agent-comment.png` |
 
 T22 repeats lab 01's result on purpose. It is the control for T15: the same
 ticket, written two ways, so the attribution difference is measured rather than
@@ -152,7 +155,7 @@ anyone signs in, and it would keep charging after teardown.
 | ID | Objective |
 |---|---|
 | T28 | Teardown, with the SCP left exactly as found |
-| T29 | ServiceNow incident left closed, integration user credential rotated **(blocked: no PDI)** |
+| T29 | Jira issues left closed, API token revoked, secret deleted |
 | T30 | Cost verified 48h later, two readings |
 
 ## Pre-cleanup gate
