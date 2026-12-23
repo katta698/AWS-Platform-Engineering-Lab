@@ -42,10 +42,33 @@ resource "aws_iam_role_policy" "starter" {
       {
         # Only the wrapper document. The hub cannot reach AWS-ExtendEbsVolume
         # directly and so cannot skip the approval step.
-        Sid      = "StartTheWrapperOnly"
+        #
+        # Both ARN forms. StartAutomationExecution authorises against
+        # document/<name>, not the automation-definition/<name>:$version form
+        # the console and the docs show:
+        #
+        #   not authorized to perform: ssm:StartAutomationExecution on
+        #   resource: arn:aws:ssm:us-east-1:<acct>:document/obs03-extend-with-approval
+        #
+        # automation-definition is kept because GetAutomationExecution and
+        # version-pinned invocations do use it.
+        Sid    = "StartTheWrapperOnly"
+        Effect = "Allow"
+        Action = ["ssm:StartAutomationExecution"]
+        Resource = [
+          "arn:aws:ssm:${var.region}:${local.account_id}:document/${aws_ssm_document.extend_with_approval.name}",
+          "arn:aws:ssm:${var.region}:${local.account_id}:automation-definition/${aws_ssm_document.extend_with_approval.name}:*",
+          "arn:aws:ssm:${var.region}:${local.account_id}:automation-execution/*",
+        ]
+      },
+      {
+        # The Jira issue key rides on the execution as a tag, so the
+        # completion handler can find its ticket without keeping state.
+        # Tagging on create is a separate authorisation from creating.
+        Sid      = "TagTheExecutionWithItsTicket"
         Effect   = "Allow"
-        Action   = ["ssm:StartAutomationExecution"]
-        Resource = "arn:aws:ssm:${var.region}:${var.spoke_account_id == "" ? data.aws_caller_identity.current.account_id : var.spoke_account_id}:automation-definition/${aws_ssm_document.extend_with_approval.name}:*"
+        Action   = ["ssm:AddTagsToResource"]
+        Resource = "arn:aws:ssm:${var.region}:${local.account_id}:automation-execution/*"
       },
       {
         Sid      = "ReadExecutionsToFindTheTicketTag"

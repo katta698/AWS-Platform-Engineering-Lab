@@ -28,6 +28,10 @@ locals {
 
 data "aws_caller_identity" "current" {}
 
+locals {
+  account_id = var.spoke_account_id == "" ? data.aws_caller_identity.current.account_id : var.spoke_account_id
+}
+
 resource "aws_ssm_document" "extend_with_approval" {
   name            = "${var.name_prefix}-extend-with-approval"
   document_type   = "Automation"
@@ -166,6 +170,17 @@ resource "aws_iam_role_policy" "automation" {
         Effect   = "Allow"
         Action   = ["iam:PassRole"]
         Resource = aws_iam_role.automation.arn
+      },
+      {
+        # aws:approve publishes the approval request under this role, not a
+        # service principal, so the gate fails closed without it:
+        #
+        #   Step fails when it is sending SNS notification. Systems Manager is
+        #   not authorized to perform: SNS:Publish
+        Sid      = "NotifyTheApprovers"
+        Effect   = "Allow"
+        Action   = ["sns:Publish"]
+        Resource = aws_sns_topic.approval.arn
       },
     ]
   })
