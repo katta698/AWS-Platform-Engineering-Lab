@@ -50,10 +50,14 @@ resource "aws_ssm_document" "extend_with_approval" {
     }
     mainSteps = [
       {
-        name      = "ApproveResize"
-        action    = "aws:approve"
-        timeoutSeconds = 3600
-        onFailure = "Abort"
+        name   = "ApproveResize"
+        action = "aws:approve"
+        # 24 hours, not one. At 3600 the first real approval lapsed overnight
+        # and the execution went TimedOut with the disk still full -- the gate
+        # failing closed means the fault stays unfixed, so the window has to
+        # outlast the time a human might reasonably take to answer.
+        timeoutSeconds = 86400
+        onFailure      = "Abort"
         inputs = {
           NotificationArn      = aws_sns_topic.approval.arn
           Message              = "Grow {{ VolumeId }} to {{ SizeGib }} GiB on {{ InstanceId }}?"
