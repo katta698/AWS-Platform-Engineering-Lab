@@ -78,23 +78,28 @@ def _adf(text):
 
 
 def _teams(title, lines):
+    """Post to the channel through a Power Automate Workflows trigger.
+
+    Not a MessageCard: Office 365 connectors, and the Incoming Webhook with
+    them, were retired in May 2026. The replacement takes {"text": ...} and
+    answers 202, not 200.
+    """
     if not TEAMS_SECRET_ARN:
         print("no Teams webhook configured, skipping notification")
         return
     url = _secret(TEAMS_SECRET_ARN)["url"]
-    card = {
-        "@type": "MessageCard",
-        "@context": "https://schema.org/extensions",
-        "summary": title,
-        "themeColor": "D13438",
-        "title": title,
-        "text": "  \n".join(lines),
-    }
+    body = {"text": "**%s**\n\n%s" % (title, "\n\n".join(lines))}
     req = urllib.request.Request(
-        url, method="POST", data=json.dumps(card).encode(),
+        url, method="POST", data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=20) as r:
-        print(f"teams -> {r.status}")
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            print(f"teams -> {r.status}")
+    except Exception as e:                                        # noqa: BLE001
+        # A notification that fails must not fail the remediation it is
+        # describing. The ticket and the runbook are the record; Teams is a
+        # convenience.
+        print(f"teams notification failed, continuing: {e}")
 
 
 def _spoke(service):
