@@ -1,0 +1,113 @@
+# T20 / T21 -- the escalation branch, and what $30/hour actually buys
+# 2026-12-24T16:36Z  (us-east-1)
+
+## Setup
+
+A fault with no runbook: memory, not disk. There is no AWS-owned runbook that
+frees memory, because what to do about it depends on what is using it.
+
+First attempt did not work. 900 MB was written into a tmpfs and
+mem_used_percent did not move:
+
+  tmpfs mounted, 900M allocated
+  free -m   used 194   buff/cache 1632
+  CWAgent mem_used_percent   9.5%
+
+The CloudWatch agent reports used in the free sense, which excludes
+buff/cache, and tmpfs is cache. A fault has to be real anonymous memory:
+
+  python3 -c "b=bytearray(1100*1024*1024); touch every page; sleep"
+  free -m   used 1294 of 1908
+  CWAgent mem_used_percent   67.86%   -> ALARM
+
+## T20 -- routing
+
+  obs03-route-unknown-fault  ENABLED for one test, then DISABLED again
+  pattern: alarmName anything-but obs03-data-disk-high
+
+  bridge invoked, 2675 ms
+  webhook 200  {"message": "Webhook received"}
+  INVESTIGATION task created, 16:36:18
+
+No Automation execution started. The disk runbook did not match and was not
+tried. T20 passes.
+
+A second, identical incident sent four minutes later came back LINKED rather
+than as a new investigation, because the bridge derives a stable incidentId
+from account and alarm name. Repeat firings of the same alarm therefore cost
+nothing extra.
+
+## T21 -- is the finding diagnosis, or a lookup?
+
+Investigation ran 16:36:18 -> 16:39:49. Three minutes thirty-one seconds.
+
+FINDING
+  "A planned SSM memory-load test (T20) pushed memory past the 35% alarm
+   threshold. At 16:32:35Z, SSM AWS-RunShellScript command d55a7b07
+   (comment 'T20 real anonymous memory...')"
+
+MITIGATION
+  "No immediate change is needed. Deliberate case. ... in ALARM because of a
+   planned memory-load test on the lab instance"
+
+It reached that by correlating, unprompted:
+
+  - mem_used_percent flat at 9.0-9.6% for thirteen hours, then 67.5% at 16:30
+  - two SSM RunShellScript commands sent moments before the jump, and it read
+    the comment field on them
+  - the alarm itself created by Terraform at 16:24:38, twelve minutes before
+    it fired, and flagged the 35% threshold as "unusually low"
+  - the manual reset to OK at 16:35:27 sitting between the two ALARM states
+  - instance health and CPU, to rule out anything else
+
+A runbook cannot produce any of that. There is no lookup from
+"mem_used_percent > 35" to "this is a test, do nothing" -- the conclusion
+depends on noticing that the alarm is newer than the fault it is reporting.
+
+## It identified the operator, and then said it had not
+
+Three declared gaps, unprompted:
+
+  - "Person behind the test session not identified. The commands can be
+     traced only to OrganizationAccountAccessRole session
+     botocore-session-... from <ip>. The individual operator was not..."
+  - "Manual alarm reset not found in CloudTrail. Alarm history shows a manual
+     reset to OK at 16:35:27 ... but none of the CloudTrail events checked
+     contained it"
+  - "No OS-level view of the host. It couldn't confirm that the python3
+     memory-load process is still running"
+
+The first gap is T19's finding, reached independently and from the other
+direction. T19 asked whether CloudTrail names the approver and found the
+human only on a separate event. The agent, investigating a real incident,
+hit the same wall and said so rather than naming the role and calling it an
+operator.
+
+That is the behaviour lab 01 recorded as "it still won't overclaim". It holds
+here on an incident nobody staged for it to look good on.
+
+## Cost
+
+  investigation hours, before   0.798888
+  investigation hours, after    0.855277
+  difference                    0.056389 h = 3m 23s
+
+  3m 23s at $30.00/agent-hour = $1.69
+
+Budgeted $7.50 on an assumed fifteen minutes. The investigation was four
+times faster than assumed, so branch B cost about a quarter of the estimate.
+
+## Against branch A
+
+  runbook     $0.002, 41 seconds, fixes the fault it was told to fix
+  agent       $1.69,  3m 23s,     works out that there is no fault to fix
+
+Those are not the same job, and that is the answer to the lab's question. The
+runbook executes a decision someone already made. The agent makes the
+decision. Routing a disk-full to the agent wastes $1.69 to re-derive something
+already written down; routing a novel memory spike to the runbook would have
+had nothing to run.
+
+The cost ratio is roughly 850x, not the 6,500x the plan assumed, because the
+investigation was short. On a fault that is genuinely novel the agent is not
+expensive. On one that is not, it is pure waste.
