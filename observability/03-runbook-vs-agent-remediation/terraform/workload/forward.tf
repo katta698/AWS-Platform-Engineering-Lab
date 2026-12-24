@@ -56,4 +56,31 @@ resource "aws_cloudwatch_event_target" "to_hub" {
   role_arn = aws_iam_role.forward.arn
 }
 
+# Forward the runbook's own completion too.
+#
+# Forwarding is per event type, not per account. The rule above carries
+# CloudWatch alarm state changes to the hub and nothing else, so the
+# Automation status-change event stayed here: the remediation finished, the
+# alarm recovered, and the Jira issue sat open because the hub never heard
+# that the run had ended.
+resource "aws_cloudwatch_event_rule" "forward_automation" {
+  name        = "${var.name_prefix}-forward-automation-to-hub"
+  description = "Automation execution status changes -> hub default bus"
+
+  event_pattern = jsonencode({
+    source        = ["aws.ssm"]
+    "detail-type" = ["EC2 Automation Execution Status-change Notification"]
+    detail = {
+      Status = ["Success", "Failed", "TimedOut", "Cancelled"]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "automation_to_hub" {
+  rule     = aws_cloudwatch_event_rule.forward_automation.name
+  arn      = "arn:aws:events:${var.region}:${var.hub_account_id}:event-bus/default"
+  role_arn = aws_iam_role.forward.arn
+}
+
 output "forward_rule_name" { value = aws_cloudwatch_event_rule.forward_alarm.name }
+output "forward_automation_rule" { value = aws_cloudwatch_event_rule.forward_automation.name }

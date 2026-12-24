@@ -226,7 +226,16 @@ resource "aws_ebs_volume" "managed" {
 
   tags = {
     Name              = "${var.name_prefix}-data-managed"
-    ops-agent-managed = "true" # T07: the agent may resize this one
+    ops-agent-managed = "true" # the branch the remediation is allowed to touch
+  }
+
+  # The remediation grows this volume, so terraform must not grow it back.
+  # Without this the next plan reads 12 GiB against a declared 8 and tries to
+  # shrink, which EBS cannot do -- the apply fails and the lab looks broken.
+  # Any volume a runbook is allowed to resize has two owners, and the one that
+  # declared it has to concede size.
+  lifecycle {
+    ignore_changes = [size]
   }
 }
 
