@@ -20,6 +20,7 @@ import base64
 import json
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import boto3
@@ -200,40 +201,50 @@ def on_automation(detail):
           {"body": _adf(f"Runbook {RUNBOOK} finished: {status}. "
                         f"Execution {eid}.")})
 
-    alarm = "UNKNOWN"
-    try:
-        cw = _spoke("cloudwatch")
-        alarm = cw.describe_alarms(AlarmNames=[ALARM_NAME])[
-            "MetricAlarms"][0]["StateValue"]
-    except Exception as e:                                        # noqa: BLE001
-        print(f"could not read {ALARM_NAME}: {e}")
-    print(f"alarm {ALARM_NAME} is {alarm}")
+    # Deliberately does not close. This handler knows whether the run
+    # finished, which is not the same question as whether the disk is still
+    # full. on_recovery closes, on the alarm's own OK event.
+    _teams(f"Runbook {status}", [
+        f"{key} updated", f"Execution `{eid}`", f"Status {status}"])
+    return {"issue": key, "status": status}
 
-    if status == "Success" and alarm != "OK":
-        # The run succeeded and the fault is still here. Closing now is how a
-        # no-op resize ends up marked resolved with the alarm still firing.
+
+def on_recovery(detail):
+    """Close the open ticket when the alarm itself says the fault is gone.
+
+    Closing on the runbook's exit code was wrong twice over. It closed a
+    no-op resize that fixed nothing, and once a guard was added it closed
+    nothing at all: the runbook finishes in about 40 seconds and the alarm
+    needs a fresh 60-second datapoint, so the guard always saw ALARM.
+
+    The alarm is the only thing that knows whether the disk is still full,
+    and it says so in its own event. No polling, no sleep, no race.
+    """
+    name = detail["alarmName"]
+    jql = (f'project = {JIRA_PROJECT} AND statusCategory != Done '
+           f'AND summary ~ "{name}" ORDER BY created DESC')
+    found = _jira("GET", "/search/jql?maxResults=20&fields=summary&jql="
+                  + urllib.parse.quote(jql)).get("issues", [])
+    if not found:
+        print(f"{name} recovered, no open issue to close")
+        return {"closed": []}
+
+    closed = []
+    for issue in found:
+        key = issue["key"]
         _jira("POST", f"/issue/{key}/comment", {"body": _adf(
-            f"Runbook finished Success but {ALARM_NAME} is still {alarm}. "
-            f"Left open: the run completed, the fault did not clear.")})
-        _teams(f"Remediation did not clear the fault", [
-            f"{key} stays open", f"Runbook `{RUNBOOK}` reported Success",
-            f"Alarm `{ALARM_NAME}` is still {alarm}"])
-        return {"issue": key, "status": status, "alarm": alarm,
-                "closed": False}
-
-    if status == "Success":
+            f"{name} returned to OK. The fault is cleared.")})
         ts = _jira("GET", f"/issue/{key}/transitions")["transitions"]
         done = next((t for t in ts if t["name"].lower() == "done"), None)
         if done:
             _jira("POST", f"/issue/{key}/transitions",
                   {"transition": {"id": done["id"]}})
-            print(f"{key} -> Done")
-        else:
-            print(f"no Done transition on {key}: {[t['name'] for t in ts]}")
-
-    _teams(f"Runbook {status}", [
-        f"{key} updated", f"Execution `{eid}`", f"Status {status}"])
-    return {"issue": key, "status": status}
+            closed.append(key)
+            print(f"{key} -> Done ({name} recovered)")
+    if closed:
+        _teams(f"Resolved: {name}",
+               [f"{', '.join(closed)} closed", "The alarm returned to OK."])
+    return {"closed": closed}
 
 
 def lambda_handler(event, context):
@@ -242,10 +253,13 @@ def lambda_handler(event, context):
     dt = event.get("detail-type", "")
 
     if dt == "CloudWatch Alarm State Change":
-        if detail.get("state", {}).get("value") != "ALARM":
-            print("not ALARM, ignoring")
-            return {"skipped": "not ALARM"}
-        return on_alarm(detail)
+        v = detail.get("state", {}).get("value")
+        if v == "ALARM":
+            return on_alarm(detail)
+        if v == "OK":
+            return on_recovery(detail)
+        print(f"state {v}, ignoring")
+        return {"skipped": v}
 
     if dt.startswith("EC2 Automation"):
         return on_automation(detail)

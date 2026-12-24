@@ -152,7 +152,11 @@ resource "aws_cloudwatch_event_rule" "known_fault" {
     "detail-type" = ["CloudWatch Alarm State Change"]
     detail = {
       alarmName = [var.alarm_name]
-      state     = { value = ["ALARM"] }
+      # OK as well as ALARM. The ticket is closed by the alarm recovering,
+      # not by the runbook exiting: the run finishes in about 40 seconds and
+      # the alarm needs a fresh datapoint, so anything that closes on the
+      # run's status either closes too early or never closes at all.
+      state = { value = ["ALARM", "OK"] }
     }
   })
 }
