@@ -1,0 +1,67 @@
+# T18 -- is the deterministic path's blast radius the same as the agent's?
+# 2026-12-24T05:20Z  (us-east-1, ent-wkld-dev-sandbox)
+#
+# Pass, by two mechanisms rather than one. Plus an ordering finding that the
+# plan did not anticipate.
+
+## The tag gate
+
+$ aws iam simulate-principal-policy \
+    --policy-source-arn .../obs03-AutomationAssumeRole \
+    --action-names ec2:ModifyVolume ec2:CreateSnapshot \
+    --resource-arns .../volume/vol-tagged   (+ ops-agent-managed=true)
+
+  ec2:ModifyVolume     allowed
+  ec2:CreateSnapshot   allowed
+
+$ ... --resource-arns .../volume/vol-untagged   (no tag context)
+
+  ec2:ModifyVolume     explicitDeny
+  ec2:CreateSnapshot   implicitDeny
+
+Two different refusals for the same volume, and the difference matters.
+ModifyVolume is an explicitDeny: the organization's SCP, which nothing in this
+account can override. CreateSnapshot is an implicitDeny: merely the absence of
+an Allow, which any future edit to the role's inline policy could remove
+without anyone noticing. Only one of those two controls survives a careless
+change to the thing it is protecting.
+
+## The role cannot be borrowed
+
+$ aws iam get-role --role-name obs03-AutomationAssumeRole \
+    --query Role.AssumeRolePolicyDocument.Statement[].Principal
+  [ { "Service": "ssm.amazonaws.com" } ]
+
+An attempt to assume it directly, as an account administrator, is refused:
+
+  AccessDenied ... assumed-role/OrganizationAccountAccessRole/... is not
+  authorized to perform: sts:AssumeRole on .../obs03-AutomationAssumeRole
+
+The elevated permissions exist only inside an Automation execution, which
+means they exist only on the far side of the approval step.
+
+## The ordering finding
+
+Starting the runbook against the untagged volume does NOT fail. It waits:
+
+$ aws ssm start-automation-execution --document-name obs03-extend-with-approval \
+    --parameters VolumeId=vol-untagged,...
+  c7c09d05-...   Waiting   ApproveResize
+
+The approval gate runs before the permission check. A human is asked to
+authorise a resize that the role cannot perform, and only after they approve
+does the action reach IAM and get refused.
+
+That is the wrong way round for a gate whose purpose is human judgement. The
+approver is being asked about actions that are already impossible, and the
+only way to tell a real request from a doomed one is to know the tag rules by
+heart. Over time that trains people to approve without reading, which is the
+failure mode the gate exists to prevent.
+
+The agent in lab 02 had the same shape -- it asked for approval and then hit
+three separate denials -- so this is not specific to runbooks. It is specific
+to putting the gate in front of the authorisation check rather than behind it.
+
+A runbook that simulated its own permissions before asking would cost nothing
+and refuse immediately. Nothing in AWS-ExtendEbsVolume or in the wrapper does
+this, and the simulator exists precisely for it.
