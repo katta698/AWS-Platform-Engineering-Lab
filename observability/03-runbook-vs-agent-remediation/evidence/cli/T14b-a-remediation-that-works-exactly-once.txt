@@ -1,0 +1,62 @@
+# T14b -- the second incident closes a ticket and fixes nothing
+# 2026-12-24T06:00Z
+
+Second run on the same volume, execution 43145704:
+
+  parameter SizeGib        12
+  volume size before       12 GiB
+  volume size after        12 GiB
+  execution status         Success
+  Jira OPS-11              Done, commented "finished: Success"
+  Teams                    posted, 202
+  df -h /data              12G  11G  1.4G  89%
+  alarm                    ALARM
+
+Everything in the chain reported success. The disk is still full, the alarm
+never cleared, and the ticket is closed.
+
+## Why
+
+AWS-ExtendEbsVolume takes SizeGib as an absolute target, not an increment.
+The caller in this lab passes a constant:
+
+  GROW_TO_GIB = "12"      # obs03-ticket environment
+
+So the first incident -- 8 GiB, full -- resizes to 12 and is genuinely fixed.
+Every incident after that asks a 12 GiB volume to become 12 GiB. ModifyVolume
+accepts it, nothing changes, and the step succeeds because nothing failed.
+
+The defect is the constant, and the constant is in this lab's code, not in
+AWS's runbook. But the interface invites it. SizeGib is absolute, the obvious
+way to call it is with the size you want, and "the size you want" is the thing
+most likely to be written down once in an environment variable.
+
+## Why it is worse than failing
+
+A remediation that fails leaves the ticket open and the alarm firing, and
+someone looks. This one closes the ticket, posts a success card to the
+channel, and leaves the alarm firing into a queue nobody is reading because
+the incident is marked resolved.
+
+The alarm is the only thing still telling the truth, and it is the one signal
+the chain itself does not check. Nothing in this pipeline compares the end
+state to the condition that triggered it.
+
+## The fix, and what it costs
+
+The caller has to read the volume before it asks:
+
+  target = current_size + headroom
+
+which means the ticket Lambda needs ec2:DescribeVolumes, and the remediation
+stops being stateless. That is a small change and it is the difference
+between a runbook that works and a runbook that works once.
+
+## Against lab 02
+
+The agent computed the target from what it found. It read the volume, decided
+8 GiB was not enough, and proposed 12. Asked again at 12 GiB it would have
+proposed 16, because it was reasoning about the disk rather than replaying a
+parameter. That is what $30/hour buys here, and it is not nothing: the
+expensive path is the one that does not quietly stop working on the second
+incident.
