@@ -1,0 +1,84 @@
+# T14 -- AWS-ExtendEbsVolume reported Success and left the disk full
+# 2026-12-24T02:45Z  (us-east-1, ent-wkld-dev-sandbox)
+#
+# H1 fails. The runbook does not perform all three steps lab 02 needed. It
+# snapshots, it resizes, and it does not extend the filesystem -- while
+# reporting Success at every level.
+
+$ aws ssm get-automation-execution --automation-execution-id a7c91af1-...
+  ApproveResize   Success
+  ExtendVolume    Success
+  overall         Success
+
+$ aws ec2 describe-volumes --volume-ids vol-********
+  Size 12   (was 8)
+
+$ aws ec2 describe-snapshots --owner-ids self
+  snap-********  8 GiB  "a snapshot before the volume resizing"  execution_id=7326900c-...
+
+$ df -h /data        # on the instance, after the run reported Success
+  /dev/nvme1n1   8.0G  7.1G  871M  90%  /data
+
+$ aws cloudwatch describe-alarms --alarm-names obs03-data-disk-high
+  ALARM
+
+## Why, from the runbook's own set -x trace
+
+The document is one aws:executeScript step. Its Linux path derives a partition
+number by deleting every non-digit from the device name:
+
+  + findmnt -T /data
+  + partition=/dev/nvme1n1
+  + lsblk -npo pkname /dev/nvme1n1
+  + deviceName=                       <- empty: a whole device has no parent
+  + echo /dev/nvme1n1 | tr -Cd 0-9
+  + partitionNumber=11                <- "nvme1n1" -> "11"
+  + sudo growpart 11
+  must supply partition-number
+  + sudo xfs_growfs -d /data
+  data size unchanged, skipping
+
+Two independent defects, either of which alone leaves the fault unfixed:
+
+1. The partition number is nonsense for a whole-device mount. An EBS data
+   volume formatted directly -- mkfs on /dev/nvme1n1 with no partition table,
+   which is how the AWS documentation itself shows attaching a data volume --
+   has no parent disk and no partition. tr -Cd 0-9 concatenates the digits in
+   "nvme1n1" and produces 11. growpart is then called with a partition number
+   and no disk, prints its usage, and exits.
+
+2. It does not wait for the resize. At the moment xfs_growfs ran:
+
+     $ aws ec2 describe-volumes-modifications --volume-ids vol-********
+       ModificationState  optimizing
+       OriginalSize       8
+       TargetSize         12
+       Progress           5
+
+   The guest still reported 8G. Even with a correct growpart the filesystem
+   could not have grown, because the block device was not larger yet. Lab 02's
+   agent waited for the modification to report optimizing or completed before
+   extending; the AWS-owned runbook does not.
+
+Neither failure is checked. growpart's non-zero exit does not fail the script,
+xfs_growfs treats "nothing to do" as success, and the step reports Success to
+the wrapper, which reports Success to the caller, which closes the ticket.
+
+## What this does to the comparison
+
+The planned finding was that the deterministic path is cheaper and possibly
+less auditable. The measured finding is worse than that: on this disk layout
+it is cheaper, less auditable, and silently wrong. A runbook that reports
+Success while the alarm is still firing is more dangerous than one that fails,
+because the ticket closes and nobody looks again.
+
+Lab 02's agent reached the same end state correctly, for $13.16. It cost
+roughly 6,500x more and it actually extended the filesystem.
+
+## Not a defence of the agent
+
+The agent needed three permission failures and human approval at every stage
+to get there. The point is narrower and more useful: "AWS ships a runbook for
+this" is not the same as "AWS ships a runbook that works on your disk layout",
+and the runbook's own success signal will not tell you the difference. The
+alarm will.
