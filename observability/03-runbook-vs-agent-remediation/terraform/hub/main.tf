@@ -49,9 +49,10 @@ variable "alarm_name" {
   type    = string
   default = "obs03-data-disk-high"
 }
-variable "grow_to_gib" {
-  type    = string
-  default = "12"
+variable "grow_by_gib" {
+  description = "Headroom added to the volume's CURRENT size. Not a target: an absolute target makes the second incident a silent no-op."
+  type        = string
+  default     = "4"
 }
 
 data "aws_caller_identity" "current" {}
@@ -131,7 +132,8 @@ resource "aws_lambda_function" "ticket" {
       AUTOMATION_ROLE_ARN = local.automation_role
       MANAGED_VOLUME_ID   = var.managed_volume_id
       INSTANCE_ID         = var.instance_id
-      GROW_TO_GIB         = var.grow_to_gib
+      GROW_BY_GIB         = var.grow_by_gib
+      ALARM_NAME          = var.alarm_name
     }
   }
 }
