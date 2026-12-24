@@ -1,0 +1,53 @@
+# T24 -- how long does the deterministic path take?
+# execution 2d6ccba8, 2026-12-24
+
+$ aws ssm get-automation-execution --automation-execution-id 2d6ccba8-...
+
+  overall        21:09:44 -> 22:47:27     97m 42s
+  ApproveResize  21:09:45 -> 22:46:45     97m 00s
+  ExtendVolume   22:46:46 -> 22:47:26        40.9s
+
+## The number that matters is 41 seconds
+
+That is snapshot, ModifyVolume, and xfs_growfs on a 12 GiB volume, end to
+end, inside one executeScript step. Everything else was the gate waiting for
+a person, which is the gate working rather than a cost of the method.
+
+Reporting 97 minutes as the runbook's latency would be dishonest in one
+direction and reporting 41 seconds without the caveat would be dishonest in
+the other. Both numbers are real and they measure different things: 41
+seconds is how fast the fix is, 97 minutes is how fast this operator was.
+
+## Against lab 02
+
+Lab 02's agent took roughly 15 minutes of agent time to reach the same end
+state, and that time was billed. Its wall clock also included human approvals
+at three separate stages, each of which had to wait on the same operator.
+
+So H3 is answered only partly. The runbook is dramatically faster in machine
+time -- 41 seconds against about 15 minutes -- but on a path that pauses for a
+human, machine time is not what determines when the disk stops being full.
+Both paths are bounded by the same person.
+
+The practical difference is that the runbook's 41 seconds are free and the
+agent's 15 minutes are charged at $30/hour whether or not anyone is watching.
+
+## Detail worth keeping
+
+The resize was usable immediately. xfs_growfs grew the filesystem while
+describe-volumes-modifications still reported:
+
+  ModificationState  optimizing
+  Progress           5
+
+An earlier draft of this lab assumed the runbook had to wait for the
+modification to complete and criticised it for not doing so. It does not have
+to wait, and it does not. The new capacity is available as soon as the
+modification is accepted; optimizing is background work on the volume's
+performance, not on its size.
+
+## Cost
+
+Not recorded here. Per the lab's own rule, no cost is quoted from a running
+meter -- lab 02 read $1.05, then $1.69, and settled at $5.91 for the same
+work. T30 takes two readings 48 hours after teardown and uses the second.
