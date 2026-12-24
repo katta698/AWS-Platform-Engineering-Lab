@@ -1,0 +1,70 @@
+# T19 -- does the deterministic path name the approver in CloudTrail?
+# 2026-12-24T04:46Z  (us-east-1, ent-wkld-dev-sandbox)
+#
+# H4: partial pass. The approver is recorded, and can be tied to the action,
+# but not by reading the action.
+
+## The approval
+
+$ aws cloudtrail lookup-events --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=SendAutomationSignal
+
+  eventTime          2026-12-24T04:46:45Z
+  userIdentity.type  AssumedRole
+  arn                arn:aws:sts::****:assumed-role/
+                       AWSReservedSSO_AdministratorAccess_********/katta698
+  principalId        ...:katta698
+  requestParameters  {"automationExecutionId": "2d6ccba8-...",
+                      "signalType": "Approve"}
+  sourceIdentity     (none)
+
+## The action it authorised, four seconds later
+
+$ ... AttributeValue=ModifyVolume
+
+  eventTime          2026-12-24T04:46:50Z
+  arn                arn:aws:sts::****:assumed-role/obs03-AutomationAssumeRole/
+                       Automation-2d6ccba8-...
+  sessionIssuer      arn:aws:iam::****:role/obs03-AutomationAssumeRole
+  sourceIdentity     (none)
+
+## The finding
+
+Read the destructive call on its own and a robot did it. ModifyVolume names
+obs03-AutomationAssumeRole and carries no sourceIdentity. There is no human
+anywhere in that event.
+
+The human is in a different event. SendAutomationSignal, five seconds
+earlier, names katta698 and carries the execution id in its request
+parameters. The two are joinable because SSM names the automation role's
+session after the execution -- Automation-2d6ccba8-... -- so the id is
+present on both sides without anyone having arranged it.
+
+Attribution therefore survives, as a join rather than as a field.
+
+## Against lab 02
+
+Lab 02's agent carried sourceIdentity into the spoke on both allowed and
+denied calls. The destructive call itself said who approved it. One event,
+one read, no join, and it held across an account boundary.
+
+The runbook path needs two events and a correlation key. That is weaker in
+three specific ways, none of them fatal:
+
+  - A query for "who resized this volume" that looks at ModifyVolume alone
+    returns the automation role, and looks complete.
+  - A denied action has no approval event to join to, because nothing was
+    approved. Lab 02's sourceIdentity appeared on refused calls too, which is
+    where attribution matters most.
+  - The join depends on SSM's session-naming convention, which is behaviour
+    rather than contract.
+
+## What it costs to close the gap
+
+Nothing, if the question is asked correctly. SendAutomationSignal is a
+first-class CloudTrail event and the execution id is on both sides. An
+organisation that already joins on it loses nothing. An organisation that
+greps ModifyVolume for an actor gets a wrong answer and no warning.
+
+That is the honest shape of the trade: the cheap path keeps the evidence and
+moves it somewhere you have to know to look.
