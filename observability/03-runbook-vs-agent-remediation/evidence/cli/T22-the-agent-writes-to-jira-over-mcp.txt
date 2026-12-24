@@ -1,0 +1,98 @@
+# T22 -- the agent reaches Jira through the Atlassian MCP server
+# 2026-12-24T14:15Z
+
+Pass. The comment exists, written by the agent, and the agent reported the
+attribution problem itself before being asked.
+
+$ curl .../rest/api/3/issue/OPS-13/comment
+  comments      1
+  author        Jayanth Katta
+  accountType   atlassian
+  text          "Written by AWS Ops Agent through the Atlassian MCP server
+                 for lab obs-03 test T22."
+  created       2026-12-24T14:15:54
+
+## Cost
+
+  on-demand hours before   0.450833
+  on-demand hours after    0.460277
+  difference               0.009444 h = 34 s  =  $0.28
+
+H8 holds: Jira is not a native capability provider and the agent reached it
+anyway, over MCP, for about a quarter of a dollar.
+
+## Four things stood between registration and a working write
+
+1. Atlassian blocks the AWS callback domain by default.
+
+   The consent screen reads "Your admin has blocked this domain
+   https://api.prod.cp.aidevops.us-east-1.api.aws/v1/register/mcpserver/
+   callback in your organization's settings." It names the domain but not
+   where to permit it. The setting is admin.atlassian.com -> Connectors ->
+   Atlassian MCP server -> Domains -> Your allowed domains, which is not the
+   page the console menu suggests: Security -> External sites looks right,
+   is not, and requires a paid Atlassian Guard subscription.
+
+   Atlassian has a known defect where a domain appears allowed in the admin
+   UI while enforcement still blocks it, fixed by deleting the entry and
+   re-adding the identical one.
+
+2. Least privilege removed a tool the others depend on.
+
+   Five Jira tools were selected deliberately -- getJiraIssue,
+   listJiraIssueComments, searchJiraIssuesUsingJql, transitionJiraIssue,
+   addOrEditJiraIssueComment -- and Confluence, Loom and executeDestructive
+   were left off. The agent then could not act:
+
+     "The Atlassian tool needs your Jira site (cloudId), and I couldn't find
+      it. The Jira connection in this agent space only exposes five tools...
+      None of those can list your Atlassian sites... I won't guess a site,
+      because a wrong guess could post the comment to the wrong place."
+
+   getAccessibleAtlassianResources resolves the site id, and every write tool
+   needs it. Dropping it as "not needed for commenting" is wrong, and the
+   failure is a polite refusal rather than an error -- nothing warns at
+   selection time that the set is incomplete.
+
+   The refusal is the right behaviour. Asked to write somewhere it could not
+   identify, the agent stopped and asked.
+
+3. The write needed approval, and the first approval failed.
+
+   aws:approve-style gating applies to MCP tool calls. The card named the
+   tool, the issue, the site and the exact body text, and stated "No existing
+   comments or issue fields are modified."
+
+   The agent then reported: "My first attempt failed with an approval
+   validation error. A retry went through, and the read-back shows one
+   comment on the issue, so it wasn't posted twice." Lab 01 recorded the same
+   symptom -- "the approval response was malformed", never resolved, worked
+   around in the operator web app. It is still there, and the agent now
+   recovers from it and checks for a duplicate afterwards.
+
+4. The comment is authored by the human.
+
+   The agent's own words, unprompted:
+
+     "Not a separate bot identity: The comment appears under Jayanth Katta's
+      personal Atlassian account. The MCP connection looks to be authorized
+      with that user's credentials. Nothing on the comment itself marks it as
+      coming from AWS Ops Agent, apart from the text."
+
+   It then verified rather than assumed: "I confirmed this by reading the
+   comment back with listJiraIssueComments, because the post response didn't
+   include an author."
+
+## What this settles about H6
+
+Both branches lose the human/machine distinction at the ticket, for different
+reasons that cannot be fixed the same way.
+
+  branch A   a Lambda with a Jira API token. The token carries its creator's
+             identity and Jira Cloud Free has no scoped integration user.
+  branch B   the agent over MCP. OAuth 3LO grants "create and update work on
+             your behalf, using the same permissions you already have", which
+             is the consent screen's own wording.
+
+The agent is not worse here. It is identical, and it is the only one of the
+two that noticed and said so.
