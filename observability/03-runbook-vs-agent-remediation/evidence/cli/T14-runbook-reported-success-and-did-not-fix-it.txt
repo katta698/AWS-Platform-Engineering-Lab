@@ -1,34 +1,47 @@
-# T14 -- AWS-ExtendEbsVolume reported Success and left the disk full
-# 2026-12-24T02:45Z  (us-east-1, ent-wkld-dev-sandbox)
+# T14 -- first run invalid. The lab mounted /data on the wrong volume.
+# 2026-12-24T03:05Z  (us-east-1, ent-wkld-dev-sandbox)
 #
-# H1 fails. The runbook does not perform all three steps lab 02 needed. It
-# snapshots, it resizes, and it does not extend the filesystem -- while
-# reporting Success at every level.
+# An earlier version of this file blamed AWS-ExtendEbsVolume for failing to
+# extend the filesystem. That conclusion was wrong and is retracted here
+# rather than edited away. The runbook resized exactly the volume it was
+# given. It was given the right volume. /data was mounted on the other one.
 
-$ aws ssm get-automation-execution --automation-execution-id a7c91af1-...
-  ApproveResize   Success
-  ExtendVolume    Success
-  overall         Success
+$ findmnt -no SOURCE /data
+  /dev/nvme1n1
 
-$ aws ec2 describe-volumes --volume-ids vol-********
-  Size 12   (was 8)
+$ for d in nvme0n1 nvme1n1 nvme2n1; do echo "$d $(cat /sys/block/$d/device/serial)"; done
+  nvme0n1 vol0b082781028dffc91     root
+  nvme1n1 vol00d3714cfa71c24af     obs03-data-unmanaged, 8 GiB,  mounted at /data
+  nvme2n1 vol0ad1b3c99c012615a     obs03-data-managed,  12 GiB,  mounted at /data-unmanaged
 
-$ aws ec2 describe-snapshots --owner-ids self
-  snap-********  8 GiB  "a snapshot before the volume resizing"  execution_id=7326900c-...
+The managed volume was resized 8 -> 12 GiB and completed. /data did not grow
+because /data is not on it.
 
-$ df -h /data        # on the instance, after the run reported Success
-  /dev/nvme1n1   8.0G  7.1G  871M  90%  /data
+## Cause, in this lab's own code
 
-$ aws cloudwatch describe-alarms --alarm-names obs03-data-disk-high
-  ALARM
+user_data.sh.tftpl walks the unmounted disks and assigns by position:
 
-## Why, from the runbook's own set -x trace
+    [ "$i" -eq 1 ] && M=/data || M=/data-unmanaged
 
-The document is one aws:executeScript step. Its Linux path derives a partition
-number by deleting every non-digit from the device name:
+NVMe enumeration order does not follow the device_name given to the
+attachment. Terraform asks for /dev/xvdb (managed) and /dev/xvdc (unmanaged);
+the guest sees nvme1n1 and nvme2n1 in the opposite order. The tagged volume
+therefore became /data-unmanaged and the untagged one became /data.
 
-  + findmnt -T /data
-  + partition=/dev/nvme1n1
+Lab 02 recorded half of this. Its alarm originally pinned a device dimension
+and watched the wrong volume, and the fix was to drop the dimension. The mount
+itself was never corrected, so the same ordering assumption was inherited here
+and this time it decided which volume the remediation acted on.
+
+The tag gate was never wrong. ops-agent-managed sat on the volume the runbook
+resized, exactly as intended. The lab simply pointed the fault at a different
+disk from the one it protected.
+
+## What survives from the first analysis
+
+One finding stands on its own, visible in the runbook's set -x trace and
+independent of which volume was mounted where:
+
   + lsblk -npo pkname /dev/nvme1n1
   + deviceName=                       <- empty: a whole device has no parent
   + echo /dev/nvme1n1 | tr -Cd 0-9
@@ -38,47 +51,26 @@ number by deleting every non-digit from the device name:
   + sudo xfs_growfs -d /data
   data size unchanged, skipping
 
-Two independent defects, either of which alone leaves the fault unfixed:
+AWS-ExtendEbsVolume derives a partition number by deleting every non-digit
+from the device name. For a whole-device mount -- mkfs straight onto
+/dev/nvme1n1 with no partition table, which is how this lab and the AWS
+documentation both attach a data volume -- there is no partition, and the
+digits in "nvme1n1" concatenate to 11. growpart is called with a partition
+number and no disk, prints its usage, and exits non-zero. Nothing checks it.
 
-1. The partition number is nonsense for a whole-device mount. An EBS data
-   volume formatted directly -- mkfs on /dev/nvme1n1 with no partition table,
-   which is how the AWS documentation itself shows attaching a data volume --
-   has no parent disk and no partition. tr -Cd 0-9 concatenates the digits in
-   "nvme1n1" and produces 11. growpart is then called with a partition number
-   and no disk, prints its usage, and exits.
+Whether that alone would have prevented a correct remediation is NOT
+established by this run, because the filesystem could not have grown anyway.
+It is re-tested after the mount is fixed.
 
-2. It does not wait for the resize. At the moment xfs_growfs ran:
+## What was done about it
 
-     $ aws ec2 describe-volumes-modifications --volume-ids vol-********
-       ModificationState  optimizing
-       OriginalSize       8
-       TargetSize         12
-       Progress           5
+user_data now maps mount points by the volume id in the NVMe serial rather
+than by enumeration order, so /data is always the tagged volume. The workload
+is rebuilt and T14 re-run from a clean baseline.
 
-   The guest still reported 8G. Even with a correct growpart the filesystem
-   could not have grown, because the block device was not larger yet. Lab 02's
-   agent waited for the modification to report optimizing or completed before
-   extending; the AWS-owned runbook does not.
+## Why this is in the evidence rather than quietly fixed
 
-Neither failure is checked. growpart's non-zero exit does not fail the script,
-xfs_growfs treats "nothing to do" as success, and the step reports Success to
-the wrapper, which reports Success to the caller, which closes the ticket.
-
-## What this does to the comparison
-
-The planned finding was that the deterministic path is cheaper and possibly
-less auditable. The measured finding is worse than that: on this disk layout
-it is cheaper, less auditable, and silently wrong. A runbook that reports
-Success while the alarm is still firing is more dangerous than one that fails,
-because the ticket closes and nobody looks again.
-
-Lab 02's agent reached the same end state correctly, for $13.16. It cost
-roughly 6,500x more and it actually extended the filesystem.
-
-## Not a defence of the agent
-
-The agent needed three permission failures and human approval at every stage
-to get there. The point is narrower and more useful: "AWS ships a runbook for
-this" is not the same as "AWS ships a runbook that works on your disk layout",
-and the runbook's own success signal will not tell you the difference. The
-alarm will.
+The first run produced a confident, specific, well-evidenced conclusion about
+a defect in an AWS-owned runbook, and it was wrong. Every number in it was
+real and the reasoning from those numbers was sound; the setup underneath was
+not. A green trace and a plausible story are not a result.

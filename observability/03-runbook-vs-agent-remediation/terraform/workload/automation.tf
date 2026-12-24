@@ -15,14 +15,25 @@ resource "aws_sns_topic" "approval" {
 }
 
 variable "approver_arns" {
-  description = "IAM principals allowed to approve the runbook. Empty uses the account root."
+  description = <<-EOT
+    IAM roles or users allowed to approve. Must be the exact principal ARN:
+    aws:approve compares approvers literally, so the account root ARN does NOT
+    mean "anyone in this account" the way it does in a resource policy. Set to
+    :root first and a signed-in administrator was refused --
+
+      assumed-role/AWSReservedSSO_AdministratorAccess_.../katta698 is not in
+      the approver list of step ApproveResize.
+      Valid approvers: [arn:aws:iam::<acct>:root]
+
+    An SSO role is named by its role ARN, not the assumed-role session ARN.
+  EOT
   type        = list(string)
   default     = []
 }
 
 locals {
   approvers = length(var.approver_arns) > 0 ? var.approver_arns : [
-    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+    "arn:aws:iam::${local.account_id}:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_AdministratorAccess_1bfac3d21a81713a"
   ]
 }
 
@@ -128,6 +139,21 @@ resource "aws_iam_role_policy" "automation" {
         Effect   = "Allow"
         Action   = ["ec2:CreateSnapshot"]
         Resource = "arn:aws:ec2:*::snapshot/*"
+      },
+      {
+        # The runbook passes TagSpecifications, stamping execution_id on the
+        # snapshot, so CreateSnapshot also authorises CreateTags. Without this
+        # the call fails UnauthorizedOperation naming CreateSnapshot, not
+        # CreateTags, and simulating ec2:CreateSnapshot alone reports allowed:
+        # the simulator evaluates the action you name, not the ones the call
+        # implies. Scoped to the creation context rather than granted flat.
+        Sid      = "TagTheNewSnapshot"
+        Effect   = "Allow"
+        Action   = ["ec2:CreateTags"]
+        Resource = "arn:aws:ec2:*::snapshot/*"
+        Condition = {
+          StringEquals = { "ec2:CreateAction" = "CreateSnapshot" }
+        }
       },
       {
         # SendCommand authorises against the instance and the document
