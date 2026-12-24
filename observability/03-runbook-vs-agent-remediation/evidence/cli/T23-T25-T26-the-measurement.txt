@@ -1,0 +1,123 @@
+# T23 / T25 / T26 -- the comparison the lab exists for
+# 2026-12-24. Cost figures re-read at T30, 48 hours after teardown.
+
+## T23 -- cost
+
+Branch A, the runbook
+
+  Systems Manager, spoke account, 23-24 Dec       $0.0210
+  15 automation executions, most of them failures
+  while the permissions were wrong
+
+  One successful remediation, end to end            ~$0.004
+  (the wrapper's approve step, its executeAutomation
+   step, and AWS-ExtendEbsVolume's single step)
+
+Branch B, the agent
+
+  investigation hours  0.798888 -> 0.855277  = 3m 23s   $1.69
+  on-demand hours      0.444444 -> 0.460277  = 57 s     $0.47
+      of which the Jira write over MCP        34 s      $0.28
+      and navigating the web app              23 s      $0.19
+
+  branch B total                                        $2.16
+
+Shared infrastructure, spoke account, two days
+
+  EC2 compute (t3.small)      $0.1040
+  VPC                         $0.0351
+  Config                      $0.0510
+  Secrets Manager             $0.0151
+  EC2 other (EBS)             $0.0052
+  Cost Explorer (my queries)  $0.0600
+  spoke total                 $0.2913
+
+Lab total, roughly $2.45 against a $12 budget.
+
+### The ratio, and why the plan's number was wrong
+
+The plan predicted 6,500x, from lab 02's $13.16 against $0.002. The measured
+figure for one remediation against one investigation is about 420x
+($1.69 / $0.004).
+
+The plan was wrong because it assumed a fifteen-minute investigation. This one
+took three minutes twenty-three. An agent is not expensive per incident; it is
+expensive per minute, and how many minutes depends on how hard the question
+is. The memory alarm was a staged test with an obvious cause and the agent
+found it quickly.
+
+A better way to say it: the runbook costs the same every time, and the agent
+costs what the problem is worth.
+
+### What the cost table does not capture
+
+Cost Explorer queries cost $0.01 each and came to $0.06 -- more than the
+entire branch A remediation. Measuring this lab cost fifteen times what
+running branch A cost.
+
+## T25 -- attribution
+
+                        branch A, runbook        branch B, agent
+  the destructive       ModifyVolume names       investigation takes no
+  AWS call              obs03-AutomationAssume   destructive AWS action
+                        Role, no sourceIdentity
+  the human             SendAutomationSignal     the approval is in the web
+                        names katta698, a        app; the chat is not
+                        separate event           visible to list-chats
+  joinable              yes, by execution id,    not through the API
+                        which SSM puts in the
+                        role session name
+  the ticket            authored by Jayanth      authored by Jayanth Katta
+                        Katta (API token owner)  (OAuth "on your behalf")
+
+Neither path records a machine. Both write to Jira as the account holder, and
+neither leaves anything on the issue to say a human did not type it.
+
+The AWS-side record differs. Branch A's approver is in CloudTrail and can be
+joined to the action. Branch B's investigation is in the agent's own journal,
+66 records deep, and its approval did not appear in list-chats at all -- the
+same gap lab 01 recorded as "chat invisible in the operator app".
+
+Lab 02 remains the only run where the human's name reached the destructive
+call itself, through sts:SetSourceIdentity. Neither branch here reproduces
+that, and the December 09 rows in the ModifyVolume event list sit four rows
+above the December 24 ones showing exactly what was lost.
+
+### The difference that matters
+
+Branch A's attribution is weak in a way you can fix: give the Lambda a scoped
+Jira account, and set sourceIdentity on the assumed role.
+
+Branch B's is weak in a way the product chose: OAuth 3LO grants "the same
+permissions you already have", and the agent said so itself rather than
+leaving it to be discovered.
+
+## T26 -- chain completeness
+
+Which links fired without human help, per branch.
+
+                 branch A        branch B
+  detect         yes             yes
+  ticket         yes             only when asked, in chat
+  notify         yes             not attempted
+  decide         yes             yes, by not matching
+  act            yes             declined, correctly
+  close          yes             no
+  view           yes             no
+
+Branch A completes the loop unattended apart from one approval. Branch B is
+not a loop at all: it investigates, reports, and stops. That is the design,
+not a shortfall -- the agent reached a conclusion a runbook could not encode
+("this is a staged test, do nothing") and declining to act was the correct
+outcome.
+
+The honest summary of the lab is therefore not that one path is better.
+
+  A fault with a written remedy should go to the runbook. It is 420x cheaper,
+  it finishes in 41 seconds, and it closes its own ticket.
+
+  A fault without one should go to the agent, because there is nothing to run
+  and the agent is the only thing that can work out what is happening.
+
+  The routing rule that decides is twelve lines of EventBridge JSON, and it
+  is the only part of this lab anyone needs to copy.
