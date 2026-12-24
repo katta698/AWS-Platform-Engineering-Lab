@@ -1,0 +1,56 @@
+# T15 -- the chain completes, and the ticket says a human did it
+# 2026-12-24T05:35Z
+
+OPS-11  status   Done
+        comment  "Runbook obs03-extend-with-approval finished: Success.
+                  Execution 43145704-..."
+        author   Jayanth Katta
+        teams    202
+
+## H6 fails, in the way lab 01 predicted and for the same reason
+
+The Jira comment is authored by Jayanth Katta. Nothing on the issue says a
+machine wrote it. A reader six months from now sees the account holder
+closing their own ticket.
+
+Lab 01 hit this from the agent's side: its ServiceNow work note was stamped
+admin, "so on that side the agent is indistinguishable from a human". The
+cause there was the absence of a dedicated integration user. The cause here
+is structural: a Jira Cloud Free API token carries the full identity of
+whoever created it, and the Free plan has no scoped integration account to
+create one with. Branch A cannot write as anything narrower than its owner.
+
+So attribution on the ticket is not weaker than the agent's. It is the same
+weakness, reached by a different route, and on the free tier it cannot be
+fixed by being more careful.
+
+What does distinguish them is CloudTrail. T19 found the approver recorded on
+SendAutomationSignal and joinable to the action. The AWS-side record is
+sound; the ticket is where identity is lost, on both branches.
+
+## Two defects found getting here
+
+1. Forwarding is per event type. The spoke forwarded CloudWatch alarm state
+   changes and nothing else, so the Automation completion never reached the
+   hub: the volume grew, the alarm recovered, and the issue stayed open with
+   no error anywhere.
+
+2. Tags set at StartAutomationExecution are not in the execution metadata.
+
+     describe_automation_executions -> no Tags key at all
+     list_tags_for_resource         -> lab=obs-03, jira-issue=OPS-11
+
+   The first call succeeds and returns a complete-looking record, so the
+   handler concluded the execution carried no ticket and closed nothing. It
+   logged "carries no jira-issue tag", which was false and read as true.
+
+Both are silent. Nothing failed, nothing retried, no alarm fired about the
+alarm. The only symptom either produced was a Jira issue that stayed open
+after the fault was fixed -- which is exactly the symptom nobody is watching
+for, because the dashboard is green by then.
+
+## Also seen
+
+The wrapper and the document it calls through executeAutomation each emit
+their own completion event. Only the wrapper carries the ticket tag, so the
+handler has to ignore one of two events that look alike.

@@ -173,14 +173,17 @@ def on_automation(detail):
     eid = detail.get("automation-execution-id") or detail.get("ExecutionId")
     status = detail.get("status") or detail.get("Status")
     ssm = _spoke("ssm")
-    ex = ssm.describe_automation_executions(Filters=[
-        {"Key": "ExecutionId", "Values": [eid]}])["AutomationExecutionMetadataList"]
-    if not ex:
-        print(f"no execution {eid}")
-        return {}
-    tags = {t["Key"]: t["Value"] for t in ex[0].get("Tags", [])}
+    # list_tags_for_resource, not describe_automation_executions: the metadata
+    # that describe returns has no Tags key at all, so the tag set at
+    # StartAutomationExecution is invisible there and the ticket silently
+    # stays open.
+    tags = {t["Key"]: t["Value"] for t in ssm.list_tags_for_resource(
+        ResourceType="Automation", ResourceId=eid).get("TagList", [])}
     key = tags.get("jira-issue")
     if not key:
+        # The wrapper calls AWS-ExtendEbsVolume through executeAutomation, and
+        # that inner execution finishes with its own event and no tag. Only the
+        # wrapper carries the ticket.
         print(f"execution {eid} carries no jira-issue tag, nothing to close")
         return {}
 

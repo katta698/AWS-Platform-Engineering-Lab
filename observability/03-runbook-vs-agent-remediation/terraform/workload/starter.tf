@@ -73,7 +73,11 @@ resource "aws_iam_role_policy" "starter" {
       {
         Sid      = "ReadExecutionsToFindTheTicketTag"
         Effect   = "Allow"
-        Action   = ["ssm:DescribeAutomationExecutions", "ssm:GetAutomationExecution"]
+        Action = [
+          "ssm:DescribeAutomationExecutions",
+          "ssm:GetAutomationExecution",
+          "ssm:ListTagsForResource",
+        ]
         Resource = "*"
       },
       {
