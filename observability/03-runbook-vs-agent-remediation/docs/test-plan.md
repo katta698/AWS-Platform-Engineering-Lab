@@ -103,6 +103,9 @@ T15 and T22 compare what each leaves behind.
 | T13 | Approval gate holds | Execution waits at the `approve` step | `011-aws-ssm-T13-waiting-for-approval.png` |
 | T14 | **The runbook remediates** | Volume grows, filesystem extends, alarm returns to OK | `012-aws-ssm-T14-execution-succeeded.png` |
 | T15 | The issue is closed with a comment | Transition to Done and a comment naming what ran | `013-jira-T15-closed-with-comment.png` |
+| T14b | A constant `SizeGib` works exactly once | Second incident: Success, ticket closed, volume unchanged, alarm still firing | `evidence/cli/T14b-a-remediation-that-works-exactly-once.txt` |
+| T14c | **Both defects fixed, re-run end to end** | Third incident: `SizeGib` computed as 16 from a 12 GiB volume, `ModifyVolume` 12 to 16, the Success does *not* close the ticket, the alarm's own OK does | `evidence/cli/T14c-the-third-incident-after-both-fixes.txt` |
+| T14d | One OK event closes only its own issue | **fails** — `on_recovery` matches by alarm name, and one OK resolved seven issues (OPS-6 to OPS-12) in four seconds | `evidence/cli/T14c-the-third-incident-after-both-fixes.txt` |
 | T16 | Teams receives the outcome | **not-built** | - |
 | T17 | Omni shows the whole episode | Alarm, action and recovery on one timeline | `015-aws-omni-T17-episode.png` |
 | T18 | Untagged volume refused | Automation against the untagged volume denied | `016-aws-cloudtrail-T18-untagged-denied.png` |
