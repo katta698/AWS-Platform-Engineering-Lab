@@ -81,6 +81,14 @@ resource "aws_iam_role_policy" "starter" {
         Resource = "*"
       },
       {
+        # The caller sizes the resize from the current volume, and refuses to
+        # close a ticket while the alarm it opened is still firing.
+        Sid      = "SizeTheResizeAndCheckTheOutcome"
+        Effect   = "Allow"
+        Action   = ["ec2:DescribeVolumes", "cloudwatch:DescribeAlarms"]
+        Resource = "*"
+      },
+      {
         Sid      = "PassTheAutomationRole"
         Effect   = "Allow"
         Action   = ["iam:PassRole"]

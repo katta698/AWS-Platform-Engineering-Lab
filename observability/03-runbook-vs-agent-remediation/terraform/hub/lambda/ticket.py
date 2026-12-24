@@ -33,7 +33,8 @@ RUNBOOK = os.environ["RUNBOOK_NAME"]
 AUTOMATION_ROLE_ARN = os.environ["AUTOMATION_ROLE_ARN"]
 MANAGED_VOLUME = os.environ["MANAGED_VOLUME_ID"]
 INSTANCE_ID = os.environ["INSTANCE_ID"]
-GROW_TO_GIB = os.environ.get("GROW_TO_GIB", "12")
+ALARM_NAME = os.environ["ALARM_NAME"]
+GROW_BY_GIB = os.environ.get("GROW_BY_GIB", "4")
 MOUNT_POINT = os.environ.get("MOUNT_POINT", "/data")
 
 secrets = boto3.client("secretsmanager")
@@ -88,7 +89,11 @@ def _teams(title, lines):
         print("no Teams webhook configured, skipping notification")
         return
     url = _secret(TEAMS_SECRET_ARN)["url"]
-    body = {"text": "**%s**\n\n%s" % (title, "\n\n".join(lines))}
+    # Plain text. The Workflows trigger does not render markdown the way the
+    # retired connector cards did, so asterisks appear literally in the
+    # channel. The POST answers 202 either way, which is why this is only
+    # visible in a screenshot of the channel and not in any status code.
+    body = {"text": "%s\n%s" % (title, "\n".join(lines))}
     req = urllib.request.Request(
         url, method="POST", data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"})
@@ -128,20 +133,24 @@ def on_alarm(detail):
     key = issue["key"]
     print(f"opened {key}")
 
-    # The issue key rides on the execution as a tag, so the completion event
-    # can find its ticket without this function keeping any state.
-    #
-    # The ticket is already open by this point, so a failed start has to say
-    # so on the ticket. Four permission failures during setup each left an
-    # orphan issue that claimed remediation was under way when nothing was
-    # running -- worse than no ticket, because it reads as handled.
+    # SizeGib is an absolute target, not an increment, so it is read from the
+    # volume rather than configured. A constant fixes the first incident and
+    # makes every later one a no-op that still reports Success: a 12 GiB
+    # volume asked to become 12 GiB changes nothing, the step succeeds, and
+    # the ticket closes with the alarm still firing.
+    ec2 = _spoke("ec2")
+    current = ec2.describe_volumes(
+        VolumeIds=[MANAGED_VOLUME])["Volumes"][0]["Size"]
+    target = current + int(GROW_BY_GIB)
+    print(f"{MANAGED_VOLUME} is {current} GiB, growing to {target}")
+
     ssm = _spoke("ssm")
     try:
         ex = ssm.start_automation_execution(
             DocumentName=RUNBOOK,
             Parameters={
                 "VolumeId": [MANAGED_VOLUME],
-                "SizeGib": [GROW_TO_GIB],
+                "SizeGib": [str(target)],
                 "MountPoint": [MOUNT_POINT],
                 "InstanceId": [INSTANCE_ID],
                 "AutomationAssumeRole": [AUTOMATION_ROLE_ARN],
@@ -153,15 +162,15 @@ def on_alarm(detail):
         _jira("POST", f"/issue/{key}/comment", {"body": _adf(
             f"Could not start {RUNBOOK}: {e}. No remediation is running.")})
         _teams(f"Runbook did not start: {name}",
-               [f"**{key}** is open but nothing is remediating", str(e)])
+               [f"{key} is open but nothing is remediating", str(e)])
         raise
     eid = ex["AutomationExecutionId"]
     print(f"started {eid}")
 
     _teams(f"Disk alarm: {name}", [
-        f"**{key}** opened in Jira",
+        f"{key} opened in Jira",
         f"Volume `{MANAGED_VOLUME}` on `{INSTANCE_ID}`",
-        f"Runbook `{RUNBOOK}` is **waiting for approval**",
+        f"Runbook `{RUNBOOK}` is waiting for approval",
         reason,
         f"Approve: https://console.aws.amazon.com/systems-manager/automation/"
         f"execution/{eid}",
@@ -191,6 +200,27 @@ def on_automation(detail):
           {"body": _adf(f"Runbook {RUNBOOK} finished: {status}. "
                         f"Execution {eid}.")})
 
+    alarm = "UNKNOWN"
+    try:
+        cw = _spoke("cloudwatch")
+        alarm = cw.describe_alarms(AlarmNames=[ALARM_NAME])[
+            "MetricAlarms"][0]["StateValue"]
+    except Exception as e:                                        # noqa: BLE001
+        print(f"could not read {ALARM_NAME}: {e}")
+    print(f"alarm {ALARM_NAME} is {alarm}")
+
+    if status == "Success" and alarm != "OK":
+        # The run succeeded and the fault is still here. Closing now is how a
+        # no-op resize ends up marked resolved with the alarm still firing.
+        _jira("POST", f"/issue/{key}/comment", {"body": _adf(
+            f"Runbook finished Success but {ALARM_NAME} is still {alarm}. "
+            f"Left open: the run completed, the fault did not clear.")})
+        _teams(f"Remediation did not clear the fault", [
+            f"{key} stays open", f"Runbook `{RUNBOOK}` reported Success",
+            f"Alarm `{ALARM_NAME}` is still {alarm}"])
+        return {"issue": key, "status": status, "alarm": alarm,
+                "closed": False}
+
     if status == "Success":
         ts = _jira("GET", f"/issue/{key}/transitions")["transitions"]
         done = next((t for t in ts if t["name"].lower() == "done"), None)
@@ -202,7 +232,7 @@ def on_automation(detail):
             print(f"no Done transition on {key}: {[t['name'] for t in ts]}")
 
     _teams(f"Runbook {status}", [
-        f"**{key}** updated", f"Execution `{eid}`", f"Status **{status}**"])
+        f"{key} updated", f"Execution `{eid}`", f"Status {status}"])
     return {"issue": key, "status": status}
 
 
