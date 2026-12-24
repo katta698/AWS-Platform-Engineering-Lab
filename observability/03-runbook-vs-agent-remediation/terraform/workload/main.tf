@@ -82,6 +82,13 @@ data "aws_ami" "al2023" {
 
 data "aws_vpc" "default" { default = true }
 
+# The volumes take their AZ from the subnet, not from the instance. Deriving
+# it from the instance makes a cycle once user_data needs the volume id in
+# order to mount the tagged volume at /data.
+data "aws_subnet" "chosen" {
+  id = data.aws_subnets.default.ids[0]
+}
+
 data "aws_subnets" "default" {
   filter {
     name   = "vpc-id"
@@ -108,6 +115,20 @@ resource "aws_iam_role" "app" {
 resource "aws_iam_role_policy_attachment" "cw_agent" {
   role       = aws_iam_role.app.name
   policy_arn = "arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy"
+}
+
+resource "aws_iam_role_policy" "describe_own_volumes" {
+  name = "describe-own-volumes"
+  role = aws_iam_role.app.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "FindTheTaggedDataVolume"
+      Effect   = "Allow"
+      Action   = ["ec2:DescribeVolumes"]
+      Resource = "*"
+    }]
+  })
 }
 
 resource "aws_iam_role_policy_attachment" "ssm" {
@@ -198,7 +219,7 @@ resource "aws_instance" "app" {
 # than decorative.
 
 resource "aws_ebs_volume" "managed" {
-  availability_zone = aws_instance.app.availability_zone
+  availability_zone = data.aws_subnet.chosen.availability_zone
   size              = var.data_volume_gb
   type              = "gp3"
   encrypted         = true
@@ -210,7 +231,7 @@ resource "aws_ebs_volume" "managed" {
 }
 
 resource "aws_ebs_volume" "unmanaged" {
-  availability_zone = aws_instance.app.availability_zone
+  availability_zone = data.aws_subnet.chosen.availability_zone
   size              = var.data_volume_gb
   type              = "gp3"
   encrypted         = true

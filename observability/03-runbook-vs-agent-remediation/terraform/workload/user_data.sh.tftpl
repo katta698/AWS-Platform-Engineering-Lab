@@ -40,18 +40,36 @@ for attempt in $(seq 1 60); do
   sleep 5
 done
 
+# Which disk becomes /data is decided by volume id, not by position.
+#
+# NVMe enumeration order does not follow the device_name on the attachment.
+# Terraform asks for /dev/xvdb (tagged) and /dev/xvdc (untagged); the guest
+# presented them as nvme2n1 and nvme1n1. Taking the first disk found therefore
+# mounted the UNTAGGED volume as the one the alarm watches, and a remediation
+# that correctly resized the tagged volume left /data full while reporting
+# success. The NVMe serial is the volume id with the dash removed, and is the
+# only reliable link back to the volume the tag is on.
 if [ "$${#DISKS[@]}" -ge 2 ]; then
-  i=0
+  # Asked for rather than passed in: templating the id into user_data makes a
+  # dependency cycle, because the volumes take their AZ from this instance and
+  # this instance would then need the volume.
+  IID="$(curl -s -H "X-aws-ec2-metadata-token: $(curl -sX PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 300')" http://169.254.169.254/latest/meta-data/instance-id)"
+  WANT="$(aws ec2 describe-volumes --region ${region} \
+            --filters "Name=attachment.instance-id,Values=$IID" \
+                      "Name=tag:ops-agent-managed,Values=true" \
+            --query 'Volumes[0].VolumeId' --output text 2>/dev/null | tr -d '-')"
+  echo "tagged volume: $WANT"
   for d in "$${DISKS[@]}"; do
-    i=$((i+1))
-    [ "$i" -eq 1 ] && M=/data || M=/data-unmanaged
-    [ "$i" -gt 2 ] && break
+    SER="$(tr -d ' \n' < "/sys/block/$d/device/serial" 2>/dev/null)"
+    if [ "$SER" = "$WANT" ]; then M=/data; else M=/data-unmanaged; fi
+    echo "disk $d serial=$SER want=$WANT -> $M"
     blkid "/dev/$d" >/dev/null 2>&1 || mkfs -t xfs "/dev/$d"
     mkdir -p "$M"
     grep -q " $M " /etc/fstab || echo "/dev/$d $M xfs defaults,nofail 0 2" >>/etc/fstab
   done
   mount -a
   df -h /data /data-unmanaged || true
+  findmnt -no SOURCE /data || echo "FATAL: /data not mounted" >&2
 else
   echo "FATAL: data volumes never appeared" >&2
 fi
