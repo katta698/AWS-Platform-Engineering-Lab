@@ -1,0 +1,105 @@
+# T14c -- the third incident, with both defects fixed
+# 2026-12-24T06:13Z -> 06:33Z  (execution 67edf1eb)
+#
+# T14b recorded a remediation that worked exactly once: a constant SizeGib
+# turned every incident after the first into a no-op that reported Success and
+# closed the ticket. Two changes followed, and this is the run that exercised
+# them. It was reconstructed from SSM, CloudTrail and Jira after teardown, so
+# every figure below is a record the lab did not write for itself.
+
+## The two changes
+
+  fa79534  size the resize from the volume     target = current + GROW_BY_GIB
+  8004853  close on the alarm, not the runbook on_recovery, on the OK event
+
+Both are in terraform/hub/lambda/ticket.py. The first adds ec2:DescribeVolumes
+to the ticket Lambda's spoke role; the second splits closing out of
+on_automation entirely, which now comments and deliberately does not close.
+
+## Re-arming
+
+$ aws cloudtrail lookup-events --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=SetAlarmState
+
+  06:12:48Z  obs03-data-disk-high -> OK
+             "Re-arm to prove the second incident now sizes from current"
+
+This is the only SetAlarmState in the hour, and it is before the incident, not
+after it. It matters for reading the close below: the OK that closed the
+ticket at 06:33:04Z carries no SetAlarmState, so it came from the alarm's own
+evaluation rather than from a hand.
+
+## The execution
+
+$ aws ssm get-automation-execution --automation-execution-id 67edf1eb-...
+
+  SizeGib        16              <- computed, not the 12 that T14b hardcoded
+  VolumeId       vol-0cb1ba5...
+  ApproveResize  06:13:54 -> 06:27:59    14m 05s, waiting for a person
+  ExtendVolume   06:27:59 -> 06:28:40       40.9s
+  status         Success
+
+$ aws cloudtrail lookup-events --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=ModifyVolume
+
+  06:28:03Z  ModifyVolume  originalSize 12  targetSize 16  errorCode null
+
+12 to 16 on a volume the previous incident had already grown to 12. That is
+the T14b defect not happening.
+
+## The ticket
+
+OPS-12, three comments, in order:
+
+  06:13:51  opened, alarm in ALARM
+  06:28:43  "Runbook obs03-extend-with-approval finished: Success.
+             Execution 67edf1eb-..."
+  06:28:44  "Runbook finished Success but obs03-data-disk-high is still
+             ALARM. Left open: the run completed, the fault did not clear."
+  06:33:04  "obs03-data-disk-high returned to OK. The fault is cleared."
+            resolutiondate 06:33:05
+
+The middle comment is the whole point. A Success arrived, and the chain
+refused to close on it. Four minutes and twenty seconds later the alarm
+itself said the fault was gone, and that is what closed the ticket.
+
+## What this run does not establish
+
+Two things, and neither can be recovered now that the instance is destroyed.
+
+  the filesystem   The ExtendVolume step returns Status: Success and nothing
+                   else. No df -h was captured for this incident, so the
+                   filesystem extending is inferred from the step succeeding
+                   and from the alarm clearing, not read directly.
+
+  the datapoint    An alarm reaches OK from a conforming datapoint or from
+                   missing data under treat_missing_data = notBreaching. No
+                   SetAlarmState rules out a manual reset; it does not rule
+                   out a gap in the metric. CWAgent disk_used_percent is no
+                   longer retrievable for the deleted instance.
+
+So: the volume grew, the ticket behaved correctly, and the alarm cleared on
+its own. "The disk was emptier" is the most likely reading and it is not a
+measurement.
+
+## A defect this run exposed
+
+on_recovery closes every open issue whose summary matches the alarm name:
+
+  project = OPS AND statusCategory != Done AND summary ~ "<alarmName>"
+
+One OK event at 06:33 resolved seven issues -- OPS-6 through OPS-12, all
+within four seconds. Six were stale from earlier runs and were closed by an
+event that had nothing to do with them.
+
+On this lab that is tidy. On a real backlog it silently resolves unrelated
+incidents that happen to share an alarm name. The close should be scoped to
+the issue the execution was tagged with, the way on_automation already scopes
+its comment, and it is not.
+
+## Status
+
+  dynamic sizing            implemented, tested here
+  close on alarm recovery   implemented, tested here
+  the guard in between      implemented, tested here, visible in OPS-12
+  per-incident close scope  not implemented, defect recorded above
