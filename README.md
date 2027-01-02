@@ -58,10 +58,10 @@
 | Week 28 | [A failover that has actually been run](week-28-rds-multi-region-failover) | Postgres primary in us-east-1, cross-region replica in us-west-2, and the failover runbook declared as an ARC Region switch plan — promotion timed against the clock | ✅ Complete |
 | Week 29 | [Complete is not correct](week-29-dms-migration-validation) | MySQL to PostgreSQL through DMS with data validation on — what the task reports moved, against what still matches | ✅ Complete |
 | Week 30 | [What actually protects a snapshot](week-30-ebs-snapshot-protection) | EBS snapshots, Recycle Bin retention rules, snapshot lock in governance and compliance mode, Data Lifecycle Manager — one delete pressed four times, four outcomes | ✅ Complete |
-| Week 31 | Clone or restore | EBS Volume Clones against a snapshot restore: time to genuinely usable, and the Availability Zone field that only one of the two forms has | 📅 Planned |
-| Week 32 | Redshift Data Warehouse | Redshift Serverless, data sharing, Spectrum, RA3 | 📅 Planned |
-| Week 33 | Lake Formation + Data Catalog | Lake Formation, Glue, fine-grained access, self-service data lake | 📅 Planned |
-| Week 34 | Kinesis Data Streaming Platform | Kinesis, Firehose, Lambda consumer, S3 sink | 📅 Planned |
+| Week 31 | [Clone or restore](week-31-ebs-clone-or-restore) | EBS Volume Clones against a snapshot restore: time to genuinely usable, and the Availability Zone field that only one of the two forms has | ✅ Complete |
+| Week 32 | [Self-service analytics without copies](week-32-redshift-serverless) | Redshift Serverless reading 172,455 sales rows that never leave S3, behind a daily spend ceiling that was deliberately breached to prove it works | ✅ Complete |
+| Week 33 | [A column filter that does nothing](week-33-lake-formation) | Lake Formation row and column filtering over Glue and Athena, and the one extra permission that switches both restrictions off | ✅ Complete |
+| Week 34 | [The pipeline that fails every record and stays green](week-34-kinesis-streaming) | Kinesis, Firehose, a Lambda transform and S3; 16,000 records reported delivered while 6,000 of them had failed, and the alarm that catches it | ✅ Complete |
 | Week 35 | MSK Managed Kafka | MSK, consumer groups, Schema Registry, event streaming | 📅 Planned |
 
 ### Phase 5 — Networking & Multi-Account (Weeks 36–43)
@@ -707,6 +707,22 @@ resources; only the two target groups exist because of blue/green.
 
 ---
 
+## Week 34 — The pipeline that fails every record and stays green
+
+**The story:** a delivery company whose tracking page says "delivered" for every parcel, including the damaged ones sitting in a cage at the back of the depot. Firehose can report the same way. This week switches the transform to fail every record, then looks at what the pipeline says while it is failing.
+
+**What it builds:** a Kinesis stream, a Firehose delivery stream with a Lambda transform, an S3 bucket with one folder for good records and one for failures, an Athena table over the good ones, and an alarm on the failure folder.
+
+**What was measured:**
+- **16,000 records sent, 16,000 reported delivered, 10,000 in the table.** The other 6,000 were in `processing-failed/` in the same bucket.
+- **Both Success metrics stayed at 1.0** and the Firehose error log had 0 entries. They count S3 writes and function invocations, not records.
+- **The first alarm fired on two out of two healthy batches.** It compared records read with records processed, minute by minute, and a batch can straddle two minutes.
+- **The alarm that works watches the failure folder.** It fired on two of two failing batches, in 78 and 68 seconds, and stayed quiet on two of two healthy ones.
+
+**Resources:** 22 Terraform resources | **Cost:** not read from the bill yet | **Blog:** https://jayanthkatta.com/blog/week-34-firehose-silent-failure/
+
+---
+
 ## Observability Series
 
 A standalone series, separate from the weekly labs. Each lab proves one
@@ -827,6 +843,7 @@ plan**, and a git push (or "Start new plan") to rebuild.
 | 16   | ~$0.12/month idle (one static alarm @ $0.10; the agent space itself is **$0 while idle**, verified on every meter). The real exposure is per-use and **uncapped** — $0.0083/agent-second (~$0.50/min) with no budget, duration or task limit anywhere in the schema, unlike Weeks 14–15 where Athena was capped at workgroup level. Actual spend was **$23.28**: two investigations at a flat $5.03 each, plus a one-time **$13.22 `system learning`** charge that is not one of the three billed categories AWS publishes | $0 |
 | 17   | **~$0.10/month idle** (one alarm @ $0.10; Lambda, DynamoDB and the Function URL have no idle charge at all). The exposure is per-call, not per-hour: `ce:GetCostAndUsage` is **$0.01 per request** and each page counts separately, which is why the cost tool sits behind a DynamoDB TTL cache — an LLM decides call frequency, so a metered read needs a cache rather than a budget | $0 |
 | 18   | **~$0.17/hr, about $4/day, from the moment the cluster exists** &mdash; $0.10 control plane + $0.045 NAT + $0.0208 for one t3.small. **No free tier, nothing deferred.** The opposite shape to Weeks 11, 12, 16 and the QuickSight charge, which all cost $0 for thirty days and then quietly started billing. Built and destroyed in 11h 22m by design | $0 |
+| 34   | **$0.36/day** at list price for one Kinesis shard ($0.015/hr), busy or idle. Kinesis Data Streams has no free tier | $0 |
 
 ---
 
