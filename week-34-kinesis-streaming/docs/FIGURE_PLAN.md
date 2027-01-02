@@ -18,11 +18,11 @@ and the post's caption names every badge number
 | 06 | `06-delivered-objects.png` | Validation | Objects under `delivered/` | Console |
 | 07 | `07-athena-rows-before.png` | Validation | **Row count with the transform working** | Console |
 | 08 | `08-transform-mode-fail.png` | Validation | The same function, `TRANSFORM_MODE=fail` | Console |
-| 09 | `09-metrics-green.png` | Validation | **`DeliveryToS3.Success` and `ExecuteProcessing.Success` while every record is dropped** | Console |
+| 09 | `09-metrics-green.png` | Validation | **`DeliveryToS3.Success` and `ExecuteProcessing.Success` while every record is diverted** | Console |
 | 10 | `10-stream-active.png` | Validation | The delivery stream reporting **Active** | Console |
 | 11 | `11-processing-failed.png` | Validation | **Objects piling up under `processing-failed/`** | Console |
 | 12 | `12-athena-rows-after.png` | Validation | **The same query, the same count — nothing new arrived** | Console |
-| 13 | `13-alarm-firing.png` | Security | The gap alarm in ALARM | Console |
+| 13 | `13-alarm-firing.png` | Security | The failure-prefix alarm in ALARM | Console |
 | 14 | `14-cost.png` | Cost | What it cost, read from the bill | Console |
 | 15 | `15-destroyed.png` | Cleanup | No streams, no delivery streams, no catalogue | Console |
 
@@ -38,8 +38,10 @@ and the post's caption names every badge number
   simultaneous.
 - 10 matters because "the stream is Active" is what an on-call engineer checks
   first, and it is true the whole time.
-- 13 is the deliverable: the alarm is built from a gap AWS publishes no metric
-  for, so it is the only signal that fires at all.
+- 13 is the deliverable: the alarm counts objects created under
+  `processing-failed/`. It counts files, not records. The history strip also
+  shows firings from the earlier read-minus-processed alarm, so the caption
+  must say which is which.
 - 14 is a cost slot and cannot exist until roughly a day after teardown.
 - 03 records the capacity mode deliberately: provisioned one shard, not
   on-demand. The cost section depends on the reader seeing which mode was used.
