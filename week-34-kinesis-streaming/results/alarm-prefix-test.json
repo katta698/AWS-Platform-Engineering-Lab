@@ -1,0 +1,164 @@
+{
+ "test": "two healthy batches sent late in the minute, then one failing batch",
+ "alarm": "AWS/Events MatchedEvents, RuleName=week34-records-diverted",
+ "window_utc": [
+  "2027-01-02T06:15:00Z",
+  "2027-01-02T06:32:14Z"
+ ],
+ "failing_mode_set_utc": "2027-01-02T06:24:44Z",
+ "period_seconds": 60,
+ "metrics": {
+  "DataReadFromKinesisStream.Records": [
+   {
+    "Timestamp": "2027-01-02T00:15:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:16:00-06:00",
+    "Sum": 2000.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:17:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:18:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:19:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:20:00-06:00",
+    "Sum": 2000.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:21:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:22:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:23:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:24:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:25:00-06:00",
+    "Sum": 2000.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:26:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:27:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:28:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:29:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:30:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:31:00-06:00",
+    "Sum": 0.0
+   }
+  ],
+  "SucceedProcessing.Records": [
+   {
+    "Timestamp": "2027-01-02T00:16:00-06:00",
+    "Sum": 1598.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:17:00-06:00",
+    "Sum": 402.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:20:00-06:00",
+    "Sum": 1500.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:21:00-06:00",
+    "Sum": 500.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:25:00-06:00",
+    "Sum": 0.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:26:00-06:00",
+    "Sum": 0.0
+   }
+  ],
+  "DeliveryToS3.Records": [
+   {
+    "Timestamp": "2027-01-02T00:16:00-06:00",
+    "Sum": 1276.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:17:00-06:00",
+    "Sum": 724.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:20:00-06:00",
+    "Sum": 1276.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:21:00-06:00",
+    "Sum": 724.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:25:00-06:00",
+    "Sum": 773.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:26:00-06:00",
+    "Sum": 728.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:27:00-06:00",
+    "Sum": 499.0
+   }
+  ],
+  "MatchedEvents": [
+   {
+    "Timestamp": "2027-01-02T00:25:00-06:00",
+    "Sum": 1.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:26:00-06:00",
+    "Sum": 1.0
+   },
+   {
+    "Timestamp": "2027-01-02T00:27:00-06:00",
+    "Sum": 1.0
+   }
+  ]
+ },
+ "alarm_transitions": [
+  {
+   "Timestamp": "2027-01-02T00:34:09.593000-06:00",
+   "Summary": "Alarm updated from ALARM to OK",
+   "Reason": "Threshold Crossed: no datapoints were received for 1 period and 1 missing datapoint was treated as [NonBreaching]."
+  },
+  {
+   "Timestamp": "2027-01-02T00:27:09.582000-06:00",
+   "Summary": "Alarm updated from OK to ALARM",
+   "Reason": "Threshold Crossed: 1 datapoint [1.0 (02/01/27 06:26:00)] was greater than the threshold (0.0)."
+  }
+ ]
+}

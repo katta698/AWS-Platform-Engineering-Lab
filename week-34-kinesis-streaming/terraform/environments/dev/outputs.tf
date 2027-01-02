@@ -19,7 +19,7 @@ output "transform_function" {
 }
 
 output "alarm_name" {
-  description = "The gap alarm. AWS publishes no metric for diverted records."
+  description = "Fires when Firehose writes under processing-failed/."
   value       = aws_cloudwatch_metric_alarm.records_diverted.alarm_name
 }
 

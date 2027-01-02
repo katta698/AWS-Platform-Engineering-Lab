@@ -1,0 +1,30 @@
+{
+ "delivery_stream_status": "ACTIVE",
+ "objects": [
+  {
+   "key": "delivered/2027/01/02/03/week34-events-1-2027-01-02-03-59-57-503b29ef-ae46-4ff7-8924-a056de08ba01",
+   "bytes": 1048872,
+   "modified": "2027-01-02T04:00:07+00:00"
+  },
+  {
+   "key": "delivered/2027/01/02/03/week34-events-1-2027-01-02-03-59-58-d15c155e-d1c0-4112-8666-beb253c97e2e",
+   "bytes": 595128,
+   "modified": "2027-01-02T04:01:07+00:00"
+  },
+  {
+   "key": "processing-failed/processing-failed/2027/01/02/04/week34-events-1-2027-01-02-04-07-42-4d24c404-6425-4b2c-857e-a69e3b36cea8",
+   "bytes": 1049733,
+   "modified": "2027-01-02T04:07:48+00:00"
+  },
+  {
+   "key": "processing-failed/processing-failed/2027/01/02/04/week34-events-1-2027-01-02-04-07-42-6f9cae18-ed8f-44aa-8ab4-cffee34dfdc5",
+   "bytes": 715665,
+   "modified": "2027-01-02T04:08:48+00:00"
+  },
+  {
+   "key": "processing-failed/processing-failed/2027/01/02/04/week34-events-1-2027-01-02-04-07-43-0b32b3f4-8dd7-4771-91c7-f06c087f0f35",
+   "bytes": 950599,
+   "modified": "2027-01-02T04:09:48+00:00"
+  }
+ ]
+}

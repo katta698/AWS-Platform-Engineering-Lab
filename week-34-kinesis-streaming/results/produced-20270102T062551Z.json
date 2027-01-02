@@ -1,0 +1,13 @@
+{
+  "stream": "week34-events",
+  "records_sent": 2000,
+  "records_failed": 0,
+  "bytes_per_record": 800,
+  "actual_bytes": 1600000,
+  "actual_mb": 1.5259,
+  "firehose_billed_bytes_if_rounded": 10240000,
+  "firehose_billed_mb_if_rounded": 9.7656,
+  "rounding_multiple": 6.4,
+  "seconds": 1.4,
+  "sent_at_utc": "2027-01-02T06:25:51Z"
+}

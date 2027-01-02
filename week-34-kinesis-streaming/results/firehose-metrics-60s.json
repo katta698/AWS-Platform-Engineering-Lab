@@ -1,0 +1,332 @@
+{
+ "namespace": "AWS/Firehose",
+ "period_seconds": 60,
+ "statistics": [
+  "Sum",
+  "Average"
+ ],
+ "window_utc": [
+  "2027-01-02T03:55:00Z",
+  "2027-01-02T04:30:00Z"
+ ],
+ "metrics": {
+  "DataReadFromKinesisStream.Records": [
+   {
+    "Timestamp": "2027-01-01T22:00:00-06:00",
+    "Sum": 2000.0,
+    "Average": 57.142857142857146,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:01:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:02:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:03:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:04:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:05:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:06:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:07:00-06:00",
+    "Sum": 2000.0,
+    "Average": 50.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:08:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:09:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:10:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:11:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:12:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:13:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:14:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:15:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:16:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:17:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:18:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:19:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:20:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:21:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:22:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:23:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:24:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:25:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:26:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:27:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:28:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:29:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   }
+  ],
+  "SucceedProcessing.Records": [
+   {
+    "Timestamp": "2027-01-01T22:00:00-06:00",
+    "Sum": 2000.0,
+    "Average": 666.6666666666666,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:07:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:08:00-06:00",
+    "Sum": 0.0,
+    "Average": 0.0,
+    "Unit": "Count"
+   }
+  ],
+  "ExecuteProcessing.Success": [
+   {
+    "Timestamp": "2027-01-01T22:00:00-06:00",
+    "Sum": 5.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:07:00-06:00",
+    "Sum": 3.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:08:00-06:00",
+    "Sum": 2.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   }
+  ],
+  "DeliveryToS3.Records": [
+   {
+    "Timestamp": "2027-01-01T22:00:00-06:00",
+    "Sum": 1276.0,
+    "Average": 1276.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:01:00-06:00",
+    "Sum": 724.0,
+    "Average": 724.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:07:00-06:00",
+    "Sum": 773.0,
+    "Average": 773.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:08:00-06:00",
+    "Sum": 527.0,
+    "Average": 527.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:09:00-06:00",
+    "Sum": 700.0,
+    "Average": 700.0,
+    "Unit": "Count"
+   }
+  ],
+  "DeliveryToS3.Success": [
+   {
+    "Timestamp": "2027-01-01T22:00:00-06:00",
+    "Sum": 1.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:01:00-06:00",
+    "Sum": 1.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:07:00-06:00",
+    "Sum": 1.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:08:00-06:00",
+    "Sum": 1.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   },
+   {
+    "Timestamp": "2027-01-01T22:09:00-06:00",
+    "Sum": 1.0,
+    "Average": 1.0,
+    "Unit": "Count"
+   }
+  ],
+  "DeliveryToS3.DataFreshness": [
+   {
+    "Timestamp": "2027-01-01T22:00:00-06:00",
+    "Sum": 9.0,
+    "Average": 9.0,
+    "Unit": "Seconds"
+   },
+   {
+    "Timestamp": "2027-01-01T22:01:00-06:00",
+    "Sum": 68.0,
+    "Average": 68.0,
+    "Unit": "Seconds"
+   },
+   {
+    "Timestamp": "2027-01-01T22:07:00-06:00",
+    "Sum": 5.0,
+    "Average": 5.0,
+    "Unit": "Seconds"
+   },
+   {
+    "Timestamp": "2027-01-01T22:08:00-06:00",
+    "Sum": 65.0,
+    "Average": 65.0,
+    "Unit": "Seconds"
+   },
+   {
+    "Timestamp": "2027-01-01T22:09:00-06:00",
+    "Sum": 124.0,
+    "Average": 124.0,
+    "Unit": "Seconds"
+   }
+  ]
+ }
+}

@@ -7,8 +7,8 @@
 #
 # Firehose writes records its transform could not process into a
 # processing-failed/ prefix in this same bucket, using a successful S3 put, and
-# publishes no metric counting them. The alarm below is built from the gap
-# between records read and records processed because AWS measures no gap.
+# publishes no metric counting them. The alarm below watches for new objects
+# under that prefix.
 #
 # Deployed in the sandbox member account. Kinesis Data Streams has no free
 # tier: one provisioned shard bills $0.015/hour whether or not anything flows.
@@ -126,9 +126,11 @@ resource "aws_s3_bucket_lifecycle_configuration" "lake" {
 # The transform
 # ---------------------------------------------------------------------------
 
+# scripts/build_package.sh stages src/transform into build/ first. A remote HCP
+# run uploads only the root module directory, so a path above it never resolves.
 data "archive_file" "transform" {
   type        = "zip"
-  source_dir  = "${path.module}/../../../src/transform"
+  source_dir  = "${path.module}/build"
   output_path = "${path.module}/transform.zip"
 }
 
@@ -315,55 +317,49 @@ resource "aws_kinesis_firehose_delivery_stream" "events" {
 # The alarm for the thing AWS does not measure
 # ---------------------------------------------------------------------------
 
-# There is no metric for records written to processing-failed/. DeliveryToS3
-# .Success counts S3 puts and that prefix is written with a successful put;
-# ExecuteProcessing.Success counts invocations, not records. The only signal
-# left is the gap between what Firehose read and what it processed.
+# There is no Firehose metric for records written to processing-failed/.
+# DeliveryToS3.Success counts S3 puts and that prefix is written with a
+# successful put; ExecuteProcessing.Success counts invocations, not records.
+# The object itself is the signal, so S3 reports it and a rule counts it.
 #
-# DataReadFromKinesisStream.Records is the ingestion metric for a Kinesis-sourced
-# stream -- IncomingRecords is emitted for Direct PUT. Its own documentation
-# warns the count "includes rereads due to failovers", so the gap is a floor on
-# records lost rather than an exact count. treat_missing_data is notBreaching
-# because an idle pipeline emits nothing and silence is not a failure.
+# Subtracting SucceedProcessing.Records from DataReadFromKinesisStream.Records
+# is not a substitute: a healthy batch read in one minute and processed in the
+# next trips it. See results/alarm-healthy-boundary-test.json.
+resource "aws_s3_bucket_notification" "lake" {
+  bucket      = aws_s3_bucket.lake.id
+  eventbridge = true
+}
+
+resource "aws_cloudwatch_event_rule" "records_diverted" {
+  name        = "week34-records-diverted"
+  description = "Objects Firehose writes under the error prefix."
+
+  event_pattern = jsonencode({
+    source      = ["aws.s3"]
+    detail-type = ["Object Created"]
+    detail = {
+      bucket = { name = [aws_s3_bucket.lake.id] }
+      object = { key = [{ prefix = "processing-failed/" }] }
+    }
+  })
+}
+
+# Counts objects, not records. treat_missing_data is notBreaching because no
+# matching object means no datapoint.
 resource "aws_cloudwatch_metric_alarm" "records_diverted" {
   alarm_name          = "week34-records-diverted"
-  alarm_description   = "Records read from the stream but never processed. No AWS metric counts these."
+  alarm_description   = "Firehose wrote records to processing-failed/. No Firehose metric counts these."
+  namespace           = "AWS/Events"
+  metric_name         = "MatchedEvents"
+  statistic           = "Sum"
+  period              = 60
   comparison_operator = "GreaterThanThreshold"
   threshold           = 0
   evaluation_periods  = 1
   treat_missing_data  = "notBreaching"
 
-  metric_query {
-    id          = "diverted"
-    expression  = "read - processed"
-    label       = "Records read but not processed"
-    return_data = true
-  }
-
-  metric_query {
-    id = "read"
-    metric {
-      metric_name = "DataReadFromKinesisStream.Records"
-      namespace   = "AWS/Firehose"
-      period      = 300
-      stat        = "Sum"
-      dimensions = {
-        DeliveryStreamName = aws_kinesis_firehose_delivery_stream.events.name
-      }
-    }
-  }
-
-  metric_query {
-    id = "processed"
-    metric {
-      metric_name = "SucceedProcessing.Records"
-      namespace   = "AWS/Firehose"
-      period      = 300
-      stat        = "Sum"
-      dimensions = {
-        DeliveryStreamName = aws_kinesis_firehose_delivery_stream.events.name
-      }
-    }
+  dimensions = {
+    RuleName = aws_cloudwatch_event_rule.records_diverted.name
   }
 }
 
