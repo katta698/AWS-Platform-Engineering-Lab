@@ -1,8 +1,8 @@
 """Firehose transform for week 34.
 
-Returns one result per input record: Ok, Dropped or ProcessingFailed. Firehose
-writes anything not Ok into the delivery stream's error_output_prefix using a
-successful S3 put, and publishes no metric counting those records.
+Returns one result per input record: Ok or ProcessingFailed. Firehose writes
+ProcessingFailed records under the delivery stream's error_output_prefix using a
+successful S3 put, and publishes no metric counting them.
 
 TRANSFORM_MODE=ok marks every record Ok; fail marks every record
 ProcessingFailed. The mode is read per invocation so the same deployed function

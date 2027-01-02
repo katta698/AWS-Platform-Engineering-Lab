@@ -18,8 +18,8 @@ variable "shard_count" {
   }
 }
 
-# 24 hours is the Kinesis default and the whole reason the stream is in front of
-# Firehose: it is the window in which a dropped record can still be re-read.
+# 24 hours is the Kinesis default: the window in which a diverted record can
+# still be re-read from the stream.
 variable "retention_hours" {
   description = "Stream retention. Extended retention past 24h bills extra per shard hour."
   type        = number
@@ -44,7 +44,7 @@ variable "buffering_interval" {
 
 # Switched between the two measurements so both readings come from the same
 # deployed code. "fail" makes the transform mark every record ProcessingFailed,
-# which Firehose diverts to processing-failed/ without retrying.
+# which Firehose diverts to processing-failed/.
 variable "transform_mode" {
   description = "ok = transform normally; fail = mark every record ProcessingFailed."
   type        = string

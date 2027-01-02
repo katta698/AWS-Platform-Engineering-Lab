@@ -1,4 +1,4 @@
-# Week 34 -- a pipeline that reports success while dropping records.
+# Week 34 -- a pipeline that reports success while diverting every record.
 #
 # Terraform builds the stream, the delivery stream, the transform and the
 # catalogue. The transform's behaviour is switched at runtime by an environment
@@ -58,9 +58,8 @@ data "aws_caller_identity" "current" {}
 # Standard bills $0.040/hour for the stream alone and buys elasticity this
 # workload cannot use. On-demand Advantage bills a 25 MB/s regional floor.
 #
-# Retention is why the stream is here at all. Firehose keeps nothing, so a record
-# it drops is gone; 24 hours of stream retention is what makes the drop
-# recoverable by re-reading rather than terminal.
+# The stream keeps the original records for 24 hours, so a second consumer can
+# re-read them after a bad transform.
 resource "aws_kinesis_stream" "events" {
   name             = "week34-events"
   retention_period = var.retention_hours
