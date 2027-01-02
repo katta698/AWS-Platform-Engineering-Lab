@@ -169,6 +169,9 @@ alarm watches the rule's `MatchedEvents`.
 
 Each time it returned to OK by itself 7 to 8 minutes later.
 
+Evidence: [`results/alarm-prefix-test.json`](results/alarm-prefix-test.json) and
+[`results/alarm-last-failing-batch.json`](results/alarm-last-failing-batch.json)
+
 ### The alarm that did not work
 
 The first version subtracted `SucceedProcessing.Records` from

@@ -1,0 +1,16 @@
+{
+ "test": "failing batch sent 2027-01-02T11:28:01Z",
+ "alarm": "AWS/Events MatchedEvents, RuleName=week34-records-diverted",
+ "alarm_transitions": [
+  {
+   "Timestamp": "2027-01-02T05:37:09.578000-06:00",
+   "Summary": "Alarm updated from ALARM to OK",
+   "Reason": "Threshold Crossed: no datapoints were received for 1 period and 1 missing datapoint was treated as [NonBreaching]."
+  },
+  {
+   "Timestamp": "2027-01-02T05:29:09.586000-06:00",
+   "Summary": "Alarm updated from OK to ALARM",
+   "Reason": "Threshold Crossed: 1 datapoint [2.0 (02/01/27 11:28:00)] was greater than the threshold (0.0)."
+  }
+ ]
+}
