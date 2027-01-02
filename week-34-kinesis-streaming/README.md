@@ -10,8 +10,8 @@ pipeline reports while it is failing, and build the alarm that catches it.
 | **Provisioning** | Terraform ≥ 1.10 via HCP Terraform, sandbox account |
 | **Region** | us-east-1 |
 
-> **Status:** built and measured 2027-01-02. The stack is still running; cost
-> and teardown are open.
+> **Status:** built, measured and destroyed 2027-01-02. The billed cost is still
+> to be read.
 
 **Measured** across eight batches of 2,000 records, three of them sent while
 the transform was failing:
@@ -195,7 +195,7 @@ The history strip in figure 13 shows firings from both versions.
 
 ## 6. Cleanup
 
-Not run yet. From the repo root:
+From the repo root:
 
 ```bash
 python scripts/check_figures_before_destroy.py week-34-kinesis-streaming
@@ -213,6 +213,11 @@ aws kinesis list-streams --query StreamNames
 aws firehose list-delivery-streams --query DeliveryStreamNames
 aws glue get-databases --query 'DatabaseList[].Name'
 ```
+
+Run 2027-01-02: 22 resources destroyed. A check of ten services afterwards found
+nothing named `week34`. Figure `15-destroyed.png` shows the empty stream list.
+
+Evidence: [`results/teardown.json`](results/teardown.json)
 
 ## Cost
 

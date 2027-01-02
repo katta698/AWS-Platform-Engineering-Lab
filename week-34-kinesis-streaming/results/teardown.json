@@ -1,0 +1,20 @@
+{
+ "test": "resources named week34 remaining after terraform destroy",
+ "region": "us-east-1",
+ "checked_utc": "2027-01-02T17:30:18Z",
+ "terraform_destroyed": 22,
+ "terraform_state_resources": 0,
+ "remaining": {
+  "kinesis_streams": [],
+  "firehose_streams": [],
+  "lambda_functions": [],
+  "s3_buckets": [],
+  "glue_databases": [],
+  "athena_workgroups": [],
+  "eventbridge_rules": [],
+  "cloudwatch_alarms": [],
+  "log_groups": [],
+  "iam_roles": []
+ },
+ "lake_formation_grants_remaining": 0
+}

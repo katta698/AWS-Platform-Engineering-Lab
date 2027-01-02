@@ -24,7 +24,7 @@ and the post's caption names every badge number
 | 12 | `12-athena-rows-after.png` | Validation | **The same query, the same count — nothing new arrived** | Console |
 | 13 | `13-alarm-firing.png` | Security | The failure-prefix alarm in ALARM | Console |
 | 14 | `14-cost.png` | Cost | What it cost, read from the bill | Console |
-| 15 | `15-destroyed.png` | Cleanup | No streams, no delivery streams, no catalogue | Console |
+| 15 | `15-destroyed.png` | Cleanup | No data streams left in the region | Console |
 
 ## Notes
 
